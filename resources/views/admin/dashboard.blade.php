@@ -5,7 +5,7 @@
         <h2 class="font-display text-2xl font-black tracking-tight">Overview</h2>
         <p class="text-sm text-ink-400 mt-1">A snapshot of your store right now.</p>
 
-        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7">
+        <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-7">
             <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
                 <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Orders</p>
                 <p id="stat-orders" class="font-display text-3xl font-black mt-2">0</p>
@@ -21,6 +21,14 @@
             <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
                 <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Active Coupons</p>
                 <p id="stat-coupons" class="font-display text-3xl font-black mt-2">0</p>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-amber-600">Low Stock</p>
+                <p id="stat-lowstock" class="font-display text-3xl font-black mt-2">0</p>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-brand-600">Out of Stock</p>
+                <p id="stat-outofstock" class="font-display text-3xl font-black mt-2">0</p>
             </div>
         </div>
 
@@ -42,11 +50,21 @@
             <div class="rounded-2xl bg-white ring-1 ring-ink-200/60">
                 <div class="flex items-center justify-between px-5 pt-5 pb-3">
                     <p class="text-sm font-bold">Low Stock Alerts</p>
-                    <a href="/admin/products" class="text-xs font-bold text-brand-600">View products →</a>
+                    <a href="/admin/inventory" class="text-xs font-bold text-brand-600">View inventory →</a>
                 </div>
                 <div id="admin-stock" class="divide-y divide-ink-200/60">
                     <p class="text-sm text-ink-400 px-5 py-6">Loading…</p>
                 </div>
+            </div>
+        </div>
+
+        <div class="mt-5 rounded-2xl bg-white ring-1 ring-ink-200/60">
+            <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                <p class="text-sm font-bold">Top Selling Products</p>
+                <a href="/admin/products" class="text-xs font-bold text-brand-600">View products →</a>
+            </div>
+            <div id="admin-top-selling" class="divide-y divide-ink-200/60">
+                <p class="text-sm text-ink-400 px-5 py-6">Loading…</p>
             </div>
         </div>
     </div>

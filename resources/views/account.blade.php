@@ -57,5 +57,66 @@
                 <a href="/track-order" class="mt-4 inline-block text-xs font-bold text-brand-600 uppercase tracking-wider hover:underline">Track an order →</a>
             </div>
         </div>
+
+        {{-- Address book --}}
+        <div class="mt-8 rounded-3xl bg-white ring-1 ring-ink-200/60 p-6 sm:p-8" data-address-book>
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="font-display font-black tracking-tight">Address Book</h2>
+                <button id="add-address-btn" class="rounded-xl bg-ink-950 text-white text-xs font-bold px-4 py-2.5 hover:bg-brand-600 transition-colors">+ Add Address</button>
+            </div>
+            <div id="address-list" class="grid sm:grid-cols-2 gap-4">
+                <p class="text-sm text-ink-400 col-span-full">Loading…</p>
+            </div>
+        </div>
+
+        {{-- Address modal --}}
+        <div id="address-modal" class="hidden fixed inset-0 z-[96] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" data-close-address></div>
+            <div class="relative w-full max-w-md rounded-3xl bg-white p-8 animate-scale-in max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 id="address-modal-title" class="font-display text-xl font-black tracking-tight">Add Address</h3>
+                    <button data-close-address class="p-2 rounded-full hover:bg-ink-100" aria-label="Close">✕</button>
+                </div>
+                <form id="address-form" class="space-y-4">
+                    <input type="hidden" id="address-id">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-bold text-ink-500 mb-1.5 block">Label</label>
+                            <select id="address-label" class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                <option>Home</option>
+                                <option>Office</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-ink-500 mb-1.5 block">Phone</label>
+                            <input id="address-phone" type="tel" value="{{ $user['phone'] }}" class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-ink-500 mb-1.5 block">Full Address</label>
+                        <textarea id="address-text" rows="2" placeholder="House, road, area, landmark…" class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs font-bold text-ink-500 mb-1.5 block">City</label>
+                            <select id="address-city" class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                                @foreach($cities as $city)
+                                <option value="{{ $city }}">{{ $city }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-ink-500 mb-1.5 block">Area / Thana</label>
+                            <input id="address-area" type="text" placeholder="e.g. Dhanmondi" class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2.5 text-sm font-semibold cursor-pointer pt-1">
+                        <input id="address-default" type="checkbox" class="w-4 h-4 accent-brand-600"> Set as default
+                    </label>
+                    <button type="submit" class="w-full rounded-xl bg-ink-950 hover:bg-brand-600 text-white text-sm font-bold py-3.5 transition-colors">Save Address</button>
+                </form>
+            </div>
+        </div>
     </section>
 </x-layouts.app>

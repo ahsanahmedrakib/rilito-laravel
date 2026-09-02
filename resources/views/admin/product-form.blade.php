@@ -39,6 +39,11 @@
                 <label class="block text-xs font-bold text-ink-600 mb-1.5" for="stock">Stock *</label>
                 <input name="stock" id="stock" type="number" min="0" placeholder="25" class="w-full rounded-xl bg-ink-50 ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500">
             </div>
+            <div>
+                <label class="block text-xs font-bold text-ink-600 mb-1.5" for="lowStockThreshold">Low-stock alert at</label>
+                <input name="lowStockThreshold" id="lowStockThreshold" type="number" min="1" placeholder="10" class="w-full rounded-xl bg-ink-50 ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                <p class="text-xs text-ink-300 mt-1">Alert when stock drops to this.</p>
+            </div>
         </div>
         <div>
             <label class="block text-xs font-bold text-ink-600 mb-1.5" for="description">Description</label>

@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
-use App\Services\SiteService;
 use App\Support\Rilito;
 
 class AdminPageController
@@ -75,6 +73,11 @@ class AdminPageController
     public function deletedData()
     {
         return view('admin.deleted-data', ['pageTitle' => 'Deleted Items']);
+    }
+
+    public function inventory()
+    {
+        return view('admin.inventory', ['pageTitle' => 'Inventory']);
     }
 
     public function heroSlides()

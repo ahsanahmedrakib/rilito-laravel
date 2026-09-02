@@ -231,6 +231,17 @@ export function initCheckoutPage() {
             return;
         }
 
+        // Validate stock availability before submitting
+        const unavailable = S.state.cart.filter((i) => {
+            const p = S.productById(i.productId);
+            if (!p) return false;
+            return Number(p.stock ?? 0) < Number(i.qty);
+        });
+        if (unavailable.length) {
+            S.toast('Stock issue', `Not enough stock for "${unavailable[0].name}". Only ${unavailable[0].stock} left.`, 'error');
+            return;
+        }
+
         const fd = new FormData(form);
         const payload = Object.fromEntries(fd.entries());
 

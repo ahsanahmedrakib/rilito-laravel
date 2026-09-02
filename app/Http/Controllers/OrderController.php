@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\OrderConfirmationMail;
 use App\Models\Order;
+use App\Services\InventoryService;
 use App\Services\SiteService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class OrderController
 {
-    public function place(Request $request)
+    public function place(Request $request, InventoryService $inventory)
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
@@ -35,6 +38,8 @@ class OrderController
         foreach ($data['items'] as $item) {
             $subtotal += ((float) $item['price']) * ((int) $item['qty']);
         }
+
+        $inventory->assertStockForItems($data['items']);
 
         $settings = SiteService::settings();
         $shippingFee = (float) ($settings['shippingFee'] ?? 100);
@@ -68,6 +73,12 @@ class OrderController
             'tracking' => null,
         ]);
 
+        $inventory->decrementForOrder($data['items'], $order->oid);
+        $order->update(['stock_deducted' => true]);
+
+        Mail::to($order->email)
+            ->queue(new OrderConfirmationMail($order));
+
         return response()->json(['order' => $order->toOrderArray()], 201);
     }
 
@@ -78,15 +89,17 @@ class OrderController
             return response()->json(['error' => 'Order id required'], 422);
         }
         $order = Order::where('oid', $id)->first();
-        if (!$order) {
+        if (! $order) {
             return response()->json(['error' => 'Order not found'], 404);
         }
+
         return response()->json(['order' => $order->toOrderArray()]);
     }
 
     public function all()
     {
         $orders = Order::orderBy('id', 'desc')->get()->map(fn ($o) => $o->toOrderArray());
+
         return response()->json(['orders' => $orders]);
     }
 }

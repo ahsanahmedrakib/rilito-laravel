@@ -65,6 +65,14 @@
                     </div>
                     <p class="text-xs text-ink-400 mt-1">SKU: <span class="font-mono">{{ $p['sku'] ?? '—' }}</span> · Incl. all taxes</p>
 
+                    @php $lowStock = !$out && (($p['stock'] ?? 0) <= ($p['lowStockThreshold'] ?? 10)); @endphp
+                    @if($lowStock)
+                    <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-50 ring-1 ring-amber-200 text-amber-700 text-xs font-bold px-3 py-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"/></svg>
+                        Hurry! Only {{ $p['stock'] }} left in stock
+                    </p>
+                    @endif
+
                     @if(count($p['sizes'] ?? []))
                     <div class="mt-7">
                         <div class="flex items-center justify-between">

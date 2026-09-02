@@ -226,6 +226,121 @@ export function initAccount() {
     } else if (ordersWrap) {
         ordersWrap.innerHTML = `<p class="text-sm text-ink-400 py-6">No orders yet. <a href="/products" class="text-brand-600 font-semibold">Start shopping</a>.</p>`;
     }
+
+    /* ---- Address book ---- */
+    const addrRoot = $('[data-address-book]', root);
+    if (!addrRoot) return;
+    const listEl = $('#address-list', addrRoot);
+    const modal = $('#address-modal', root);
+    const formEl = $('#address-form', root);
+    let editingId = null;
+    let addressCache = [];
+
+    async function loadAddresses() {
+        try {
+            const d = await S.api('/api/addresses');
+            renderAddresses(d.addresses || []);
+        } catch (e) {
+            renderAddresses([]);
+        }
+    }
+
+    function renderAddresses(list) {
+        addressCache = list;
+        if (!listEl) return;
+        listEl.innerHTML = list.length ? list.map((a) => `
+          <div class="rounded-2xl bg-cream ring-1 ring-ink-200 p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-flex items-center gap-2 rounded-full bg-ink-950 text-white text-[10px] font-bold px-2.5 py-1 uppercase tracking-wide">${esc(a.label || 'Home')}</span>
+                ${a.isDefault ? '<span class="ml-1 inline-flex rounded-full bg-brand-50 text-brand-700 text-[10px] font-bold px-2.5 py-1 uppercase tracking-wide">Default</span>' : ''}
+                <p class="text-sm font-semibold mt-2.5">${esc(a.name)}</p>
+                <p class="text-xs text-ink-400 mt-1">${esc(a.phone)}</p>
+                <p class="text-xs text-ink-600 mt-1.5 leading-relaxed">${esc(a.address)}, ${esc(a.area ? a.area + ', ' : '')}${esc(a.city)}</p>
+              </div>
+              <div class="flex flex-col gap-2 shrink-0">
+                <button data-edit-addr="${esc(a.id)}" class="text-xs font-bold text-ink-500 hover:text-brand-600">Edit</button>
+                ${a.isDefault ? '' : `<button data-default-addr="${esc(a.id)}" class="text-xs font-bold text-ink-400 hover:text-emerald-600">Make default</button>`}
+                <button data-del-addr="${esc(a.id)}" class="text-xs font-bold text-brand-600 hover:text-brand-700">Delete</button>
+              </div>
+            </div>
+          </div>`).join('') : `<p class="text-sm text-ink-400 col-span-full py-8 text-center">No saved addresses yet. Add one for faster checkout.</p>`;
+    }
+
+    function addressFromId(id) {
+        return addressCache.find((a) => String(a.id) === String(id)) || null;
+    }
+
+    function openModal(a = null) {
+        editingId = a ? a.id : null;
+        $('#address-modal-title').textContent = a ? 'Edit Address' : 'Add Address';
+        $('#address-id', formEl).value = a ? a.id : '';
+        $('#address-label', formEl).value = (a && a.label) || 'Home';
+        $('#address-phone', formEl).value = (a && a.phone) || '';
+        $('#address-text', formEl).value = (a && a.address) || '';
+        $('#address-city', formEl).value = (a && a.city) || '';
+        $('#address-area', formEl).value = (a && a.area) || '';
+        $('#address-default', formEl).checked = !!(a && a.isDefault);
+        modal?.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    $('#add-address-btn', addrRoot)?.addEventListener('click', () => openModal());
+
+    root.addEventListener('click', (e) => {
+        if (e.target.closest('[data-close-address]')) {
+            modal?.classList.add('hidden');
+            document.body.style.overflow = '';
+        } else {
+            const edit = e.target.closest('[data-edit-addr]');
+            if (edit) { openModal(addressFromId(edit.dataset.editAddr)); return; }
+            const del = e.target.closest('[data-del-addr]');
+            if (del) { deleteAddress(del.dataset.delAddr); return; }
+            const def = e.target.closest('[data-default-addr]');
+            if (def) { setDefault(def.dataset.defaultAddr); }
+        }
+    });
+
+    formEl?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            label: $('#address-label', formEl).value || 'Home',
+            phone: $('#address-phone', formEl).value || '',
+            address: $('#address-text', formEl).value,
+            city: $('#address-city', formEl).value,
+            area: $('#address-area', formEl).value || '',
+            isDefault: $('#address-default', formEl).checked,
+        };
+        if (!payload.address) { S.toast('Address required', 'Please enter your full address.', 'error'); return; }
+        try {
+            if (editingId) {
+                await S.api('/api/addresses/' + editingId, { method: 'POST', body: JSON.stringify(payload) });
+            } else {
+                await S.api('/api/addresses', { method: 'POST', body: JSON.stringify(payload) });
+            }
+            S.toast('Address saved', '', 'success');
+            modal?.classList.add('hidden');
+            document.body.style.overflow = '';
+            loadAddresses();
+        } catch (err) { S.toast('Could not save', err.message || 'Try again.', 'error'); }
+    });
+
+    async function deleteAddress(id) {
+        if (!confirm('Delete this address?')) return;
+        try {
+            await S.api('/api/addresses/' + id, { method: 'DELETE' });
+            loadAddresses();
+        } catch (e) {}
+    }
+
+    async function setDefault(id) {
+        try {
+            await S.api('/api/addresses/' + id + '/default', { method: 'POST' });
+            loadAddresses();
+        } catch (e) {}
+    }
+
+    loadAddresses();
 }
 
 /* ---------------- Contact page ---------------- */

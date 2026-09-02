@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddressController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminPageController;
 use App\Http\Controllers\AuthController;
@@ -11,7 +12,7 @@ use App\Http\Controllers\WebController;
 use Illuminate\Support\Facades\Route;
 
 /* ------------------------------------------------------------------ */
-/* Public pages                                                       */
+/* Public pages */
 /* ------------------------------------------------------------------ */
 Route::get('/', [WebController::class, 'home'])->name('home');
 
@@ -34,7 +35,7 @@ Route::get('/wishlist', [WebController::class, 'wishlist'])->name('wishlist');
 Route::get('/contact', [WebController::class, 'contact'])->name('contact');
 
 /* ------------------------------------------------------------------ */
-/* Customer auth pages                                                */
+/* Customer auth pages */
 /* ------------------------------------------------------------------ */
 Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'customerLogin']);
@@ -44,13 +45,13 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/account', [WebController::class, 'account'])->name('account');
 
 /* ------------------------------------------------------------------ */
-/* Admin auth pages                                                   */
+/* Admin auth pages */
 /* ------------------------------------------------------------------ */
 Route::get('/admin/login', [AuthController::class, 'adminLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AuthController::class, 'adminLogin']);
 
 /* ------------------------------------------------------------------ */
-/* Public API (JSON)                                                  */
+/* Public API (JSON) */
 /* ------------------------------------------------------------------ */
 Route::prefix('api')->group(function () {
     Route::get('/products', [StoreController::class, 'products']);
@@ -63,6 +64,13 @@ Route::prefix('api')->group(function () {
     Route::post('/contact', [ContactController::class, 'submit']);
     Route::post('/reviews', [ReviewController::class, 'submit']);
 
+    // Customer address book
+    Route::get('/addresses', [AddressController::class, 'index']);
+    Route::post('/addresses', [AddressController::class, 'store']);
+    Route::post('/addresses/{id}', [AddressController::class, 'update']);
+    Route::delete('/addresses/{id}', [AddressController::class, 'destroy']);
+    Route::post('/addresses/{id}/default', [AddressController::class, 'setDefault']);
+
     // Auth API
     Route::post('/customer/register', [AuthController::class, 'apiCustomerRegister']);
     Route::post('/customer/login', [AuthController::class, 'apiCustomerLogin']);
@@ -72,7 +80,7 @@ Route::prefix('api')->group(function () {
 });
 
 /* ------------------------------------------------------------------ */
-/* Admin pages + API (auth guarded)                                   */
+/* Admin pages + API (auth guarded) */
 /* ------------------------------------------------------------------ */
 Route::prefix('admin')->middleware('auth:admin')->group(function () {
     Route::get('/', [AdminPageController::class, 'index'])->name('admin.dashboard');
@@ -89,6 +97,7 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
     Route::get('/reviews', [AdminPageController::class, 'reviews']);
     Route::get('/contact', [AdminPageController::class, 'contact']);
     Route::get('/deleted', [AdminPageController::class, 'deletedData']);
+    Route::get('/inventory', [AdminPageController::class, 'inventory']);
     Route::get('/hero-slides', [AdminPageController::class, 'heroSlides']);
     Route::get('/hero-slides/new', [AdminPageController::class, 'heroSlideForm']);
     Route::get('/hero-slides/edit', [AdminPageController::class, 'heroSlideForm']);
@@ -101,6 +110,12 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('/me', [AuthController::class, 'apiAdminMe']);
         Route::get('/logout', [AuthController::class, 'apiAdminLogout']);
         Route::get('/dashboard', [AdminController::class, 'dashboard']);
+
+        Route::get('/inventory', [AdminController::class, 'inventory']);
+        Route::post('/inventory/{id}/restock', [AdminController::class, 'restockProduct']);
+        Route::post('/inventory/{id}/adjust', [AdminController::class, 'adjustStock']);
+        Route::get('/inventory/{id}/movements', [AdminController::class, 'stockMovements']);
+        Route::get('/stock-movements', [AdminController::class, 'allStockMovements']);
 
         Route::get('/products', [AdminController::class, 'products']);
         Route::post('/products', [AdminController::class, 'storeProduct']);

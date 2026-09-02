@@ -72,6 +72,8 @@ export function initDashboard() {
         $('#stat-revenue') && animateValue($('#stat-revenue'), Number(stats.revenue || 0), '৳');
         $('#stat-products') && ($('#stat-products').textContent = Number(stats.products || 0).toLocaleString('en-US'));
         $('#stat-coupons') && ($('#stat-coupons').textContent = Number(stats.coupons || 0).toLocaleString('en-US'));
+        $('#stat-lowstock') && ($('#stat-lowstock').textContent = Number(stats.lowStock || 0).toLocaleString('en-US'));
+        $('#stat-outofstock') && ($('#stat-outofstock').textContent = Number(stats.outOfStock || 0).toLocaleString('en-US'));
 
         const orders = data.recentOrders || [];
         const days = [], sales = [];
@@ -91,11 +93,20 @@ export function initDashboard() {
 
         const stock = $('#admin-stock');
         if (stock) stock.innerHTML = (data.stockAlerts || []).length ? (data.stockAlerts || []).map((p) => `
-          <a href="/admin/products" class="flex items-center gap-3 px-4 py-3 hover:bg-ink-50 rounded-xl transition-colors">
+          <a href="/admin/inventory" class="flex items-center gap-3 px-4 py-3 hover:bg-ink-50 rounded-xl transition-colors">
             <img src="${esc((p.images && p.images[0]) || '')}" class="w-10 h-12 rounded-lg object-cover bg-ink-100" alt="">
             <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">${esc(p.name)}</p><p class="text-xs text-ink-400 capitalize">${esc(p.category)}</p></div>
-            <span class="text-xs font-bold ${Number(p.stock) <= 5 ? 'text-brand-600' : 'text-amber-600'}">${p.stock} left</span>
+            <span class="text-xs font-bold ${Number(p.stock) <= 0 ? 'text-brand-600' : 'text-amber-600'}">${p.stock} left</span>
           </a>`).join('') : `<p class="text-sm text-ink-400 p-4">All stocked up.</p>`;
+
+        const top = $('#admin-top-selling');
+        if (top) top.innerHTML = (data.topSelling || []).length ? (data.topSelling || []).map((p, i) => `
+          <a href="/admin/products/edit?id=${encodeURIComponent(p.id || p.pid)}" class="flex items-center gap-3 px-4 py-3 hover:bg-ink-50 rounded-xl transition-colors">
+            <span class="w-6 text-center font-display font-black text-ink-300">${i + 1}</span>
+            <img src="${esc((p.images && p.images[0]) || '')}" class="w-10 h-12 rounded-lg object-cover bg-ink-100" alt="">
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">${esc(p.name)}</p><p class="text-xs text-ink-400">৳${fmt(p.salePrice ?? p.price)}</p></div>
+            <span class="text-xs font-bold text-ink-600">${p.unitsSold} sold</span>
+          </a>`).join('') : `<p class="text-sm text-ink-400 p-4">No sales yet.</p>`;
     }).catch(() => {});
 }
 
@@ -171,6 +182,7 @@ export function initProductForm() {
         price: v.number().required('Price is required').minValue(0, 'Price must be 0 or more'),
         salePrice: v.number().minValue(0, 'Sale price must be 0 or more'),
         stock: v.number().required('Stock is required').minValue(0, 'Stock must be 0 or more'),
+        lowStockThreshold: v.number().minValue(1, 'Threshold must be at least 1'),
         description: v.string().min(10, 'Description must be at least 10 characters'),
         sizeGuideImage: v.string().url('Enter a valid URL or leave blank'),
     };
@@ -282,6 +294,7 @@ export function initProductForm() {
             price: Number(form.elements['price'].value),
             salePrice: form.elements['salePrice'].value ? Number(form.elements['salePrice'].value) : null,
             stock: Number(form.elements['stock'].value || 0),
+            lowStockThreshold: Number(form.elements['lowStockThreshold']?.value || 10),
             description: form.elements['description'].value,
             details: common(form.elements['details'].value),
             images,
@@ -305,6 +318,7 @@ export function initProductForm() {
             form.elements['price'].value = p.price;
             form.elements['salePrice'].value = p.salePrice ?? '';
             form.elements['stock'].value = p.stock;
+            form.elements['lowStockThreshold'] && (form.elements['lowStockThreshold'].value = p.lowStockThreshold ?? 10);
             form.elements['description'].value = p.description || '';
             form.elements['details'].value = (p.details || []).join('\n');
             form.elements['sizes'].value = (p.sizes || []).join('\n');
@@ -889,6 +903,153 @@ export function initToggles() {
     });
 }
 
+/* ================= INVENTORY ================= */
+export function initAdminInventory() {
+    const root = $('#inventory-body');
+    if (!root) return;
+
+    let filter = 'all';
+    let products = [];
+
+    function stockBadge(p) {
+        if (Number(p.stock) <= 0) return '<span class="rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold px-3 py-1">Out of stock</span>';
+        if (Number(p.stock) <= Number(p.lowStockThreshold ?? 10)) return '<span class="rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold px-3 py-1">Low stock</span>';
+        return '<span class="rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold px-3 py-1">In stock</span>';
+    }
+
+    function render() {
+        const filtered = products.filter((p) => {
+            if (filter === 'low') return Number(p.stock) > 0 && Number(p.stock) <= Number(p.lowStockThreshold ?? 10);
+            if (filter === 'out') return Number(p.stock) <= 0;
+            return true;
+        });
+        root.innerHTML = filtered.length ? filtered.map((p) => `
+          <tr class="border-b border-ink-200/60 hover:bg-ink-50/50 transition-colors align-middle">
+            <td class="py-3 px-4"><div class="flex items-center gap-3"><img src="${esc((p.images && p.images[0]) || '')}" class="w-11 h-14 rounded-lg object-cover bg-ink-100" alt=""><div class="min-w-0"><p class="font-semibold text-sm truncate max-w-[220px]">${esc(p.name)}</p><a href="/product/${esc(p.slug)}" target="_blank" class="text-xs text-brand-600 hover:underline">View</a></div></div></td>
+            <td class="py-3 px-4 text-xs font-mono text-ink-400">${esc(p.sku)}</td>
+            <td class="py-3 px-4">${stockBadge(p)}</td>
+            <td class="py-3 px-4"><span class="font-bold text-sm">${p.stock}</span></td>
+            <td class="py-3 px-4 text-sm text-ink-500">${p.lowStockThreshold ?? 10}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button data-restock="${esc(p.id || p.pid)}" class="rounded-lg bg-ink-950 text-white px-3 py-1.5 text-xs font-bold hover:bg-ink-800">Restock</button>
+              <button data-adjust="${esc(p.id || p.pid)}" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Adjust</button>
+            </td>
+          </tr>`).join('') : `<tr><td colspan="6" class="py-16 text-center text-sm text-ink-400">No products in this view.</td></tr>`;
+    }
+
+    function load() {
+        api('/admin/api/inventory?filter=' + filter).then((d) => {
+            products = d.products || [];
+            render();
+        }).catch(() => {});
+    }
+
+    $('#inventory-filters', root.parentElement)?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-filter]');
+        if (!btn) return;
+        filter = btn.dataset.filter;
+        $('#inventory-filters').querySelectorAll('[data-filter]').forEach((b) => {
+            b.classList.toggle('bg-ink-950', b === btn);
+            b.classList.toggle('text-white', b === btn);
+            b.classList.toggle('bg-white', b !== btn);
+        });
+        load();
+    });
+
+    // Restock modal
+    const restockModal = $('#restock-modal');
+    let restockId = '';
+    document.addEventListener('click', (e) => {
+        const r = e.target.closest('[data-restock]');
+        if (r) {
+            restockId = r.dataset.restock;
+            const p = products.find((x) => (x.id || x.pid) == restockId);
+            $('#restock-product-name') && ($('#restock-product-name').textContent = p ? `${p.name} — currently ${p.stock} in stock` : '');
+            $('#restock-qty').value = 10;
+            $('#restock-note').value = '';
+            restockModal?.classList.remove('hidden');
+            restockModal?.classList.add('flex');
+            return;
+        }
+        if (e.target.closest('[data-close-restock]')) {
+            restockModal?.classList.add('hidden');
+            restockModal?.classList.remove('flex');
+        }
+    });
+    $('#restock-confirm')?.addEventListener('click', async () => {
+        const qty = Number($('#restock-qty').value);
+        if (!qty || qty < 1) { toast('Enter a valid quantity', 'err'); return; }
+        try {
+            await api('/admin/api/inventory/' + restockId + '/restock', { method: 'POST', body: JSON.stringify({ quantity: qty, note: $('#restock-note').value }) });
+            toast('Stock restocked');
+            restockModal?.classList.add('hidden');
+            restockModal?.classList.remove('flex');
+            load();
+            loadMovementLog();
+        } catch (err) { toast(err.message, 'err'); }
+    });
+
+    // Adjust modal
+    const adjustModal = $('#adjust-modal');
+    let adjustId = '';
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-adjust]');
+        if (a) {
+            adjustId = a.dataset.adjust;
+            const p = products.find((x) => (x.id || x.pid) == adjustId);
+            $('#adjust-product-name') && ($('#adjust-product-name').textContent = p ? `${p.name} — currently ${p.stock} in stock` : '');
+            $('#adjust-delta').value = 0;
+            $('#adjust-note').value = '';
+            adjustModal?.classList.remove('hidden');
+            adjustModal?.classList.add('flex');
+            return;
+        }
+        if (e.target.closest('[data-close-adjust]')) {
+            adjustModal?.classList.add('hidden');
+            adjustModal?.classList.remove('flex');
+        }
+    });
+    $('#adjust-confirm')?.addEventListener('click', async () => {
+        const delta = Number($('#adjust-delta').value);
+        if (!delta || delta === 0) { toast('Enter a non-zero change', 'err'); return; }
+        try {
+            await api('/admin/api/inventory/' + adjustId + '/adjust', { method: 'POST', body: JSON.stringify({ delta, note: $('#adjust-note').value }) });
+            toast('Stock adjusted');
+            adjustModal?.classList.add('hidden');
+            adjustModal?.classList.remove('flex');
+            load();
+            loadMovementLog();
+        } catch (err) { toast(err.message, 'err'); }
+    });
+
+    // Movement log
+    window.loadMovementLog = loadMovementLog;
+    async function loadMovementLog() {
+        const wrap = $('#movement-log');
+        if (!wrap) return;
+        api('/admin/api/stock-movements').then((d) => {
+            const moves = d.movements || [];
+            wrap.innerHTML = moves.length ? moves.map((m) => `
+              <div class="flex items-center justify-between gap-3 px-5 py-3">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold truncate">${esc(m.productName || 'Product')}</p>
+                  <p class="text-xs text-ink-400">${esc(m.note || typeLabel(m.type))} · ${esc((m.date || '').slice(0, 16).replace('T', ' '))}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-sm font-bold ${Number(m.quantity) < 0 ? 'text-brand-600' : 'text-emerald-600'}">${Number(m.quantity) > 0 ? '+' : ''}${m.quantity}</span>
+                  <p class="text-[11px] text-ink-300">${m.before} → ${m.after}</p>
+                </div>
+              </div>`).join('') : `<p class="text-sm text-ink-400 px-5 py-6">No stock movements recorded yet.</p>`;
+        }).catch(() => {});
+    }
+    function typeLabel(t) {
+        return { sale: 'Sold', restock: 'Restocked', adjustment: 'Adjusted', cancellation: 'Restocked (cancellation)' }[t] || t;
+    }
+
+    load();
+    loadMovementLog();
+}
+
 /* ================= LAUNCH ================= */
 export function initAdmin() {
     initDashboard();
@@ -903,6 +1064,7 @@ export function initAdmin() {
     initAdminReviews();
     initAdminContact();
     initAdminDeleted();
+    initAdminInventory();
     initAdminHero();
     initHeroSlideForm();
     initSettingsForms();

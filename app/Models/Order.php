@@ -24,6 +24,8 @@ class Order extends Model
         'status',
         'date',
         'tracking',
+        'stock_deducted',
+        'cancelled_at',
     ];
 
     protected $casts = [
@@ -33,6 +35,7 @@ class Order extends Model
         'discount' => 'integer',
         'total' => 'integer',
         'tracking' => 'array',
+        'stock_deducted' => 'boolean',
     ];
 
     public function toOrderArray(): array
@@ -60,6 +63,6 @@ class Order extends Model
 
     public static function generateOrderId(): string
     {
-        return 'RIL-' . strtoupper(substr(base_convert(microtime(true) * 10000, 10, 36), -6)) . rand(10, 99);
+        return 'RIL-'.strtoupper(substr(base_convert(microtime(true) * 10000, 10, 36), -6)).rand(10, 99);
     }
 }

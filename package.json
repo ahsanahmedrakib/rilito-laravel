@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "serve": "php artisan serve",
+        "serve": "php artisan serve --port=6000",
         "start": "concurrently \"npm run serve\" \"npm run dev\""
     },
     "devDependencies": {

@@ -21,6 +21,11 @@
     @if(!empty($p['isNew']))
         <span class="absolute top-3 left-3 z-10 rounded-full bg-ink-950 text-white text-[10px] font-bold px-2.5 py-1">NEW</span>
     @endif
+    @if($out)
+        <span class="absolute top-3 left-3 z-10 rounded-full bg-ink-950/90 text-white text-[10px] font-bold px-2.5 py-1">OUT OF STOCK</span>
+    @elseif(($p['stock'] ?? 0) <= ($p['lowStockThreshold'] ?? 10))
+        <span class="absolute top-3 left-3 z-10 rounded-full bg-amber-500 text-white text-[10px] font-bold px-2.5 py-1">LOW STOCK</span>
+    @endif
     <a href="/product/{{ $p['slug'] }}" class="block">
         <div class="aspect-[4/5] bg-ink-100 overflow-hidden">
             <img src="{{ $image }}" alt="{{ $p['name'] }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">

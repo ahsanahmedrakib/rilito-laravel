@@ -4,12 +4,14 @@ namespace App\Models;
 
 use Illuminate\Auth\Authenticatable as AuthenticatableTrait;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 
 class Customer extends Model implements Authenticatable
 {
     use AuthenticatableTrait;
+    use HasFactory;
 
     protected $fillable = [
         'name',
@@ -48,5 +50,10 @@ class Customer extends Model implements Authenticatable
             'address' => $this->address,
             'city' => $this->city,
         ];
+    }
+
+    public function addresses()
+    {
+        return $this->hasMany(Address::class)->orderBy('is_default', 'desc')->orderBy('id', 'desc');
     }
 }
