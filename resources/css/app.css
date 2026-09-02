@@ -1,0 +1,340 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+
+@theme {
+    --font-sans: 'Archivo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Archivo', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+    --color-brand-50: #fff1f2;
+    --color-brand-100: #ffe1e3;
+    --color-brand-200: #ffc8cc;
+    --color-brand-300: #ffa0a8;
+    --color-brand-400: #fc6774;
+    --color-brand-500: #f43f4f;
+    --color-brand-600: #e11d2e;
+    --color-brand-700: #bd1626;
+    --color-brand-800: #9c1625;
+    --color-brand-900: #811824;
+    --color-brand-950: #470810;
+
+    --color-ink-50: #f6f6f7;
+    --color-ink-100: #e3e3e6;
+    --color-ink-200: #c9c9ce;
+    --color-ink-300: #a4a4ac;
+    --color-ink-400: #787883;
+    --color-ink-500: #5d5d67;
+    --color-ink-600: #4f4f58;
+    --color-ink-700: #43434b;
+    --color-ink-800: #3b3b42;
+    --color-ink-900: #191920;
+    --color-ink-950: #0d0d12;
+
+    --color-cream: #faf9f7;
+}
+
+:root {
+    --background: #faf9f7;
+    --foreground: #0d0d12;
+}
+
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+}
+
+* {
+    border-color: var(--color-ink-200);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Branded scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand-400) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--color-brand-400);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-brand-600);
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* Admin scroll container */
+.admin-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand-500) var(--color-ink-100);
+}
+
+.admin-scroll::-webkit-scrollbar {
+    width: 10px;
+}
+
+.admin-scroll::-webkit-scrollbar-track {
+    background: var(--color-ink-100);
+    border-radius: 999px;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-brand-500);
+    border-radius: 999px;
+    border: 2px solid var(--color-ink-100);
+    background-clip: content-box;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-700);
+}
+
+::selection {
+    background: var(--color-brand-600);
+    color: #fff;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+@keyframes marquee {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+.animate-marquee {
+    animation: marquee 28s linear infinite;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fade-in 0.5s ease both;
+}
+
+@keyframes scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-scale-in {
+    animation: scale-in 0.25s ease both;
+}
+
+@keyframes logo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-logo-spin {
+    animation: logo-spin 0.9s linear infinite;
+}
+
+@keyframes logo-breathe {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.06);
+    }
+}
+
+.animate-logo-breathe {
+    animation: logo-breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes logo-pulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.72;
+        transform: scale(0.92);
+    }
+}
+
+.animate-logo-pulse {
+    animation: logo-pulse 1.6s ease-in-out infinite;
+}
+
+.swiper {
+    z-index: 0;
+}
+
+.swiper-pagination-bullet {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.5);
+    opacity: 1;
+    transition:
+        width 0.3s ease,
+        background 0.3s ease;
+}
+
+.swiper-pagination-bullet-active {
+    width: 32px;
+    background: var(--color-brand-500);
+}
+
+/* Skeleton shimmer utility */
+@keyframes rilito-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.rilito-skeleton {
+    background: linear-gradient(90deg, #ececec 25%, #f5f5f5 37%, #ececec 63%);
+    background-size: 400% 100%;
+    animation: rilito-shimmer 1.4s ease infinite;
+    border-radius: 0.5rem;
+}
+
+/* Chat widget pop-in */
+@keyframes chat-btn-pop {
+    0% {
+        opacity: 0;
+        transform: scale(0.4) translateX(20px);
+    }
+    60% {
+        opacity: 1;
+        transform: scale(1.12) translateX(-2px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateX(0);
+    }
+}
+
+.chat-btn-pop {
+    opacity: 0;
+    animation: chat-btn-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Scroll-reveal */
+@keyframes reveal-up {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes reveal-fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes reveal-left {
+    from {
+        opacity: 0;
+        transform: translateX(-28px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes reveal-right {
+    from {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+[data-reveal] {
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+[data-reveal].is-revealed { animation: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+[data-reveal="fade"].is-revealed { animation: reveal-fade 0.8s ease both; }
+[data-reveal="left"].is-revealed { animation: reveal-left 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+[data-reveal="right"].is-revealed { animation: reveal-right 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-reveal] {
+        animation: none !important;
+        opacity: 1 !important;
+    }
+    .chat-btn-pop {
+        animation: none !important;
+        opacity: 1 !important;
+    }
+}

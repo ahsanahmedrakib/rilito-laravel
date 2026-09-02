@@ -1,0 +1,53 @@
+@extends('layouts.admin')
+@section('title', 'Dashboard')
+@section('content')
+    <div id="admin-dashboard">
+        <h2 class="font-display text-2xl font-black tracking-tight">Overview</h2>
+        <p class="text-sm text-ink-400 mt-1">A snapshot of your store right now.</p>
+
+        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7">
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Orders</p>
+                <p id="stat-orders" class="font-display text-3xl font-black mt-2">0</p>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Revenue</p>
+                <p id="stat-revenue" class="font-display text-3xl font-black mt-2">৳0</p>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Products</p>
+                <p id="stat-products" class="font-display text-3xl font-black mt-2">0</p>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Active Coupons</p>
+                <p id="stat-coupons" class="font-display text-3xl font-black mt-2">0</p>
+            </div>
+        </div>
+
+        <div class="mt-5 rounded-2xl bg-white ring-1 ring-ink-200/60 p-6">
+            <p class="text-sm font-bold mb-4">Revenue (last 7 days)</p>
+            <div id="sales-chart" class="h-72 w-full"></div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-5 mt-5">
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60">
+                <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                    <p class="text-sm font-bold">Recent Orders</p>
+                    <a href="/admin/orders" class="text-xs font-bold text-brand-600">View all →</a>
+                </div>
+                <div id="admin-recent" class="divide-y divide-ink-200/60">
+                    <p class="text-sm text-ink-400 px-5 py-6">Loading…</p>
+                </div>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60">
+                <div class="flex items-center justify-between px-5 pt-5 pb-3">
+                    <p class="text-sm font-bold">Low Stock Alerts</p>
+                    <a href="/admin/products" class="text-xs font-bold text-brand-600">View products →</a>
+                </div>
+                <div id="admin-stock" class="divide-y divide-ink-200/60">
+                    <p class="text-sm text-ink-400 px-5 py-6">Loading…</p>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
