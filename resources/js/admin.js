@@ -120,7 +120,7 @@ export function loadAdminProducts() {
         adminProducts = rows;
         tbody.innerHTML = rows.length ? rows.map((p) => `
           <tr data-row class="border-b border-ink-200/60 hover:bg-ink-50/50 transition-colors align-middle">
-            <td class="py-3 px-4"><div class="flex items-center gap-3"><img src="${esc((p.images && p.images[0]) || '')}" class="w-11 h-14 rounded-lg object-cover bg-ink-100" alt=""><div class="min-w-0"><p class="font-semibold text-sm truncate max-w-[220px]">${esc(p.name)}</p><p class="text-xs text-ink-400 font-mono">${esc(p.sku)}</p></div></div></td>
+            <td class="py-3 px-4"><div class="flex items-center gap-3"><img src="${esc((p.images && p.images[0]) || '')}" class="w-11 h-14 rounded-lg object-cover bg-ink-100" alt=""><div class="min-w-0"><p class="font-semibold text-sm truncate max-w-55">${esc(p.name)}</p><p class="text-xs text-ink-400 font-mono">${esc(p.sku)}</p></div></div></td>
             <td class="py-3 px-4 text-sm capitalize whitespace-nowrap">${esc(p.category)}</td>
             <td class="py-3 px-4 text-sm font-bold whitespace-nowrap">৳${fmt(p.salePrice ?? p.price)}${p.salePrice ? `<span class="text-ink-400 line-through text-xs ml-1">৳${fmt(p.price)}</span>` : ''}</td>
             <td class="py-3 px-4"><span class="${Number(p.stock) <= 5 ? 'text-brand-600 font-bold' : 'text-ink-500'} text-sm">${p.stock}</span></td>
@@ -472,7 +472,7 @@ export function loadAdminOrders() {
           <tr data-row="${esc(o.status)}" class="border-b border-ink-200/60 hover:bg-ink-50/50 transition-colors align-middle">
             <td class="py-3 px-4"><p class="font-mono font-bold text-xs">${esc(o.id)}</p><p class="text-xs text-ink-400 mt-0.5">${esc((o.date || '').slice(0, 16).replace('T', ' '))}</p></td>
             <td class="py-3 px-4"><p class="text-sm font-semibold">${esc(o.name)}</p><p class="text-xs text-ink-400 font-mono">${esc(o.phone)}</p></td>
-            <td class="py-3 px-4 text-sm max-w-[200px] truncate">${esc(o.address)}, ${esc(o.city)}</td>
+            <td class="py-3 px-4 text-sm max-w-50 truncate">${esc(o.address)}, ${esc(o.city)}</td>
             <td class="py-3 px-4 text-sm">${o.items.length} item${o.items.length === 1 ? '' : 's'}</td>
             <td class="py-3 px-4 font-bold whitespace-nowrap">৳${fmt(o.total)}</td>
             <td class="py-3 px-4">${statusBadge(o.status)}</td>
@@ -565,7 +565,7 @@ export function loadAdminUsers() {
             <td class="py-3 px-4 text-sm"><p class="font-semibold">${esc(u.name)}</p><p class="text-xs text-ink-400">${esc((u.createdAt || '').slice(0, 10))}</p></td>
             <td class="py-3 px-4 text-sm">${esc(u.email)}</td>
             <td class="py-3 px-4 text-sm font-mono whitespace-nowrap">${esc(u.phone)}</td>
-            <td class="py-3 px-4 text-sm max-w-[200px] truncate">${esc(u.address)}, ${esc(u.city)}</td>
+            <td class="py-3 px-4 text-sm max-w-50 truncate">${esc(u.address)}, ${esc(u.city)}</td>
             <td class="py-3 px-4 text-right"><button data-delete-user="${u.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button></td>
           </tr>`).join('') : `<tr><td colspan="5" class="py-16 text-center text-sm text-ink-400">No customers yet.</td></tr>`;
     }).catch(() => {});
@@ -925,7 +925,7 @@ export function initAdminInventory() {
         });
         root.innerHTML = filtered.length ? filtered.map((p) => `
           <tr class="border-b border-ink-200/60 hover:bg-ink-50/50 transition-colors align-middle">
-            <td class="py-3 px-4"><div class="flex items-center gap-3"><img src="${esc((p.images && p.images[0]) || '')}" class="w-11 h-14 rounded-lg object-cover bg-ink-100" alt=""><div class="min-w-0"><p class="font-semibold text-sm truncate max-w-[220px]">${esc(p.name)}</p><a href="/product/${esc(p.slug)}" target="_blank" class="text-xs text-brand-600 hover:underline">View</a></div></div></td>
+            <td class="py-3 px-4"><div class="flex items-center gap-3"><img src="${esc((p.images && p.images[0]) || '')}" class="w-11 h-14 rounded-lg object-cover bg-ink-100" alt=""><div class="min-w-0"><p class="font-semibold text-sm truncate max-w-55">${esc(p.name)}</p><a href="/product/${esc(p.slug)}" target="_blank" class="text-xs text-brand-600 hover:underline">View</a></div></div></td>
             <td class="py-3 px-4 text-xs font-mono text-ink-400">${esc(p.sku)}</td>
             <td class="py-3 px-4">${stockBadge(p)}</td>
             <td class="py-3 px-4"><span class="font-bold text-sm">${p.stock}</span></td>
@@ -1535,7 +1535,7 @@ export function initAdminMedia() {
         wrap.innerHTML = items.length ? items.map((m) => `
           <div data-row class="relative group rounded-xl bg-ink-100 overflow-hidden">
             <img src="${esc(m.url)}" class="w-full h-28 object-cover" alt="${esc(m.name)}">
-            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent p-2">
+            <div class="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/60 to-transparent p-2">
               <p class="text-[10px] text-white truncate">${esc(m.name)}</p>
             </div>
             <button data-delete-media="${m.id}" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-brand-600 text-white text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">✕</button>
@@ -1993,7 +1993,7 @@ async function loadAdminCustomers(page = 1) {
                                 <td class="py-3 px-4 font-semibold">${esc(u.name)}</td>
                                 <td class="py-3 px-4 text-ink-400">${esc(u.email)}</td>
                                 <td class="py-3 px-4 font-mono">${esc(u.phone)}</td>
-                                <td class="py-3 px-4 text-xs max-w-[200px] truncate">${esc(u.address || '')}, ${esc(u.city || '')}</td>
+                                <td class="py-3 px-4 text-xs max-w-50 truncate">${esc(u.address || '')}, ${esc(u.city || '')}</td>
                                 <td class="py-3 px-4 text-xs text-ink-400">${esc((u.createdAt || '').slice(0, 10))}</td>
                             </tr>`).join('') : '<tr><td colspan="5" class="py-16 text-center text-sm text-ink-400">No customers found.</td></tr>'}</tbody>
                     </table>
@@ -2460,7 +2460,7 @@ async function loadAdminLiveChat() {
                     <div class="lg:col-span-1">
                         <div class="bg-white rounded-lg shadow overflow-hidden">
                             <div class="px-4 py-3 bg-ink-50 border-b border-ink-200 font-bold text-sm">Conversations</div>
-                            <div class="divide-y divide-ink-100 max-h-[600px] overflow-y-auto">${chats.length ? chats.map(c => `
+                            <div class="divide-y divide-ink-100 max-h-150 overflow-y-auto">${chats.length ? chats.map(c => `
                                 <button onclick="window.__viewLiveChatMessages('${esc(c.id)}')" class="w-full text-left px-4 py-3 hover:bg-ink-50 transition-colors" data-chat-item="${esc(c.id)}">
                                     <div class="flex items-center justify-between">
                                         <p class="font-semibold text-sm">${esc(c.customerName || c.name || 'Guest')}</p>
@@ -2471,7 +2471,7 @@ async function loadAdminLiveChat() {
                         </div>
                     </div>
                     <div class="lg:col-span-2">
-                        <div id="live-chat-view" class="bg-white rounded-lg shadow p-6 min-h-[400px]">
+                        <div id="live-chat-view" class="bg-white rounded-lg shadow p-6 min-h-100">
                             <p class="text-sm text-ink-400 text-center py-16">Select a conversation to view messages.</p>
                         </div>
                     </div>
@@ -2490,7 +2490,7 @@ async function loadAdminLiveChat() {
                         <h3 class="font-bold">${esc(chat.customerName || chat.name || 'Guest')}</h3>
                         ${statusBadge(chat.status || 'open')}
                     </div>
-                    <div class="space-y-3 max-h-[350px] overflow-y-auto mb-4">${messages.map(m => `
+                    <div class="space-y-3 max-h-87.5 overflow-y-auto mb-4">${messages.map(m => `
                         <div class="flex ${m.from === 'admin' ? 'justify-end' : 'justify-start'}">
                             <div class="max-w-[70%] rounded-xl px-4 py-2 text-sm ${m.from === 'admin' ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-700'}">
                                 <p>${esc(m.text || m.message || '')}</p>
@@ -2656,7 +2656,7 @@ async function loadAdminSmsLogs(page = 1) {
                         <tbody>${logs.length ? logs.map(l => `
                             <tr class="border-b border-ink-200/60 hover:bg-ink-50/50">
                                 <td class="py-3 px-4 font-mono text-xs">${esc(l.phone)}</td>
-                                <td class="py-3 px-4 text-xs max-w-[300px] truncate">${esc(l.message)}</td>
+                                <td class="py-3 px-4 text-xs max-w-75 truncate">${esc(l.message)}</td>
                                 <td class="py-3 px-4">${l.status === 'sent' ? '<span class="text-emerald-600 text-xs font-bold">Sent</span>' : '<span class="text-brand-600 text-xs font-bold">Failed</span>'}</td>
                                 <td class="py-3 px-4 text-xs text-ink-400">${esc(l.gateway || '—')}</td>
                                 <td class="py-3 px-4 text-xs text-ink-400">${esc((l.createdAt || '').slice(0, 16).replace('T', ' '))}</td>
