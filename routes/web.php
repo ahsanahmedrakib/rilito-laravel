@@ -104,6 +104,76 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
     Route::get('/marquee', [AdminPageController::class, 'marquee']);
     Route::get('/payment', [AdminPageController::class, 'payment']);
     Route::get('/content', [AdminPageController::class, 'content']);
+    Route::get('/brands', [AdminPageController::class, 'brands']);
+    Route::get('/blog/posts', [AdminPageController::class, 'blogPosts']);
+    Route::get('/blog/posts/new', [AdminPageController::class, 'blogPostForm']);
+    Route::get('/blog/posts/edit', [AdminPageController::class, 'blogPostForm']);
+    Route::get('/blog/categories', [AdminPageController::class, 'blogCategories']);
+    Route::get('/faq-categories', [AdminPageController::class, 'faqCategories']);
+    Route::get('/faqs', [AdminPageController::class, 'faqs']);
+    Route::get('/testimonials', [AdminPageController::class, 'testimonials']);
+    Route::get('/newsletter', [AdminPageController::class, 'newsletter']);
+    Route::get('/simple-sliders', [AdminPageController::class, 'simpleSliders']);
+    Route::get('/flash-sales', [AdminPageController::class, 'flashSales']);
+    Route::get('/product-labels', [AdminPageController::class, 'productLabels']);
+    Route::get('/order-returns', [AdminPageController::class, 'orderReturns']);
+    Route::get('/shipments', [AdminPageController::class, 'shipments']);
+    Route::get('/invoices', [AdminPageController::class, 'invoices']);
+    Route::get('/invoices/new', [AdminPageController::class, 'invoiceForm']);
+    Route::get('/invoices/edit', [AdminPageController::class, 'invoiceForm']);
+    Route::get('/pages', [AdminPageController::class, 'pagesManager']);
+    Route::get('/pages/new', [AdminPageController::class, 'pageForm']);
+    Route::get('/pages/edit', [AdminPageController::class, 'pageForm']);
+    Route::get('/countries', [AdminPageController::class, 'countries']);
+    Route::get('/states', [AdminPageController::class, 'states']);
+    Route::get('/cities', [AdminPageController::class, 'cities']);
+    Route::get('/media', [AdminPageController::class, 'media']);
+    Route::get('/menus', [AdminPageController::class, 'menus']);
+    Route::get('/ads', [AdminPageController::class, 'ads']);
+    Route::get('/discounts', [AdminPageController::class, 'discounts']);
+    Route::get('/payment-transactions', [AdminPageController::class, 'paymentTransactions']);
+    Route::get('/custom-fields', [AdminPageController::class, 'customFields']);
+    Route::get('/widgets', [AdminPageController::class, 'widgets']);
+    Route::get('/reports', [AdminPageController::class, 'reports']);
+    Route::get('/attributes', [AdminPageController::class, 'attributes']);
+    Route::get('/collections', [AdminPageController::class, 'collections']);
+    Route::get('/languages', [AdminPageController::class, 'languages']);
+    Route::get('/settings', [AdminPageController::class, 'settings']);
+    Route::get('/admins', [AdminPageController::class, 'admins']);
+    Route::get('/admins/profile', [AdminPageController::class, 'adminProfile']);
+    Route::get('/blog/tags', [AdminPageController::class, 'blogTags']);
+    Route::get('/incomplete-orders', [AdminPageController::class, 'incompleteOrders']);
+    Route::get('/customers', [AdminPageController::class, 'customers']);
+    Route::get('/contacts', [AdminPageController::class, 'contacts']);
+    Route::get('/contacts/custom-fields', [AdminPageController::class, 'contactsCustomFields']);
+    Route::get('/spec-groups', [AdminPageController::class, 'specGroups']);
+    Route::get('/spec-attributes', [AdminPageController::class, 'specAttributes']);
+    Route::get('/spec-tables', [AdminPageController::class, 'specTables']);
+    Route::get('/product-options', [AdminPageController::class, 'productOptions']);
+    Route::get('/product-prices', [AdminPageController::class, 'productPrices']);
+    Route::get('/product-inventory', [AdminPageController::class, 'productInventory']);
+    Route::get('/product-tags', [AdminPageController::class, 'productTags']);
+    Route::get('/live-chat', [AdminPageController::class, 'liveChat']);
+    Route::get('/steadfasts', [AdminPageController::class, 'steadfasts']);
+    Route::get('/shipping/steadfast', fn () => redirect('/admin/steadfasts'));
+    Route::get('/sms/gateways', [AdminPageController::class, 'smsGateways']);
+    Route::get('/sms/logs', [AdminPageController::class, 'smsLogs']);
+    Route::get('/theme/all', [AdminPageController::class, 'themes']);
+    Route::get('/theme/custom-css', [AdminPageController::class, 'customCss']);
+    Route::get('/theme/custom-js', [AdminPageController::class, 'customJs']);
+    Route::get('/theme/custom-html', [AdminPageController::class, 'customHtml']);
+    Route::get('/theme/robots-txt', [AdminPageController::class, 'robotsTxt']);
+    Route::get('/theme/options', [AdminPageController::class, 'themeOptions']);
+    Route::get('/barcode-generator', [AdminPageController::class, 'barcodeGenerator']);
+    Route::get('/barcode-generator/templates', [AdminPageController::class, 'barcodeTemplates']);
+    Route::get('/tools/qr-barcode-generator', [AdminPageController::class, 'qrBarcodeGenerator']);
+    Route::get('/plugins/installed', [AdminPageController::class, 'pluginsInstalled']);
+    Route::get('/plugins/new', [AdminPageController::class, 'pluginsNew']);
+    Route::get('/tools/data-synchronize', [AdminPageController::class, 'toolsDataSync']);
+    Route::get('/whatsapp-floating-button', [AdminPageController::class, 'whatsappButton']);
+    Route::get('/locations/bulk-import', [AdminPageController::class, 'locationImport']);
+    Route::get('/locations/export', [AdminPageController::class, 'locationExport']);
+    Route::get('/payments/methods', [AdminPageController::class, 'paymentMethods']);
     Route::get('/logout', [AuthController::class, 'adminLogout'])->name('admin.logout');
 
     Route::prefix('api')->group(function () {
@@ -116,6 +186,22 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::post('/inventory/{id}/adjust', [AdminController::class, 'adjustStock']);
         Route::get('/inventory/{id}/movements', [AdminController::class, 'stockMovements']);
         Route::get('/stock-movements', [AdminController::class, 'allStockMovements']);
+
+        // Product Options
+        Route::post('/product-options', [AdminController::class, 'productOptions']);
+        Route::post('/product-options/store', [AdminController::class, 'storeProductOption']);
+        Route::post('/product-options/{id}', [AdminController::class, 'updateProductOption']);
+        Route::delete('/product-options/{id}', [AdminController::class, 'deleteProductOption']);
+
+        // Product Prices
+        Route::post('/product-prices', [AdminController::class, 'productPrices']);
+
+        // Product Inventory
+        Route::post('/product-inventory', [AdminController::class, 'productInventory']);
+        Route::post('/product-inventory/{id}', [AdminController::class, 'updateInventory']);
+
+        // Product Tags
+        Route::post('/product-tags', [AdminController::class, 'productTags']);
 
         Route::get('/products', [AdminController::class, 'products']);
         Route::post('/products', [AdminController::class, 'storeProduct']);
@@ -131,7 +217,9 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::delete('/categories/{slug}', [AdminController::class, 'deleteCategory']);
 
         Route::get('/orders', [AdminController::class, 'orders']);
+        Route::post('/orders-filtered', [AdminController::class, 'ordersFiltered']);
         Route::post('/orders/{id}', [AdminController::class, 'updateOrder']);
+        Route::post('/orders/{id}/status', [AdminController::class, 'updateOrderStatus']);
 
         Route::get('/coupons', [AdminController::class, 'coupons']);
         Route::post('/coupons', [AdminController::class, 'storeCoupon']);
@@ -144,14 +232,233 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
 
         Route::get('/reviews', [AdminController::class, 'reviews']);
         Route::post('/reviews/{id}', [AdminController::class, 'updateReview']);
+        Route::post('/reviews/{id}/status', [AdminController::class, 'updateReviewStatus']);
         Route::delete('/reviews/{id}', [AdminController::class, 'deleteReview']);
 
         Route::get('/contact', [AdminController::class, 'contact']);
         Route::post('/contact/{id}', [AdminController::class, 'updateContact']);
 
+        Route::post('/contacts', [AdminController::class, 'contacts']);
+        Route::post('/contacts/{id}/read', [AdminController::class, 'markContactRead']);
+        Route::delete('/contacts/{id}', [AdminController::class, 'deleteContact']);
+
         Route::get('/settings', [AdminController::class, 'settings']);
         Route::post('/settings', [AdminController::class, 'updateSettings']);
 
         Route::get('/admins', [AdminController::class, 'admins']);
+
+        // Brands
+        Route::get('/brands', [AdminController::class, 'brands']);
+        Route::post('/brands', [AdminController::class, 'storeBrand']);
+        Route::post('/brands/{id}', [AdminController::class, 'updateBrand']);
+        Route::delete('/brands/{id}', [AdminController::class, 'deleteBrand']);
+
+        // Blog
+        Route::get('/blog/posts', [AdminController::class, 'blogPosts']);
+        Route::post('/blog/posts', [AdminController::class, 'storeBlogPost']);
+        Route::post('/blog/posts/{id}', [AdminController::class, 'updateBlogPost']);
+        Route::delete('/blog/posts/{id}', [AdminController::class, 'deleteBlogPost']);
+        Route::get('/blog/categories', [AdminController::class, 'blogCategories']);
+        Route::post('/blog/categories', [AdminController::class, 'storeBlogCategory']);
+        Route::post('/blog/categories/{id}', [AdminController::class, 'updateBlogCategory']);
+        Route::delete('/blog/categories/{id}', [AdminController::class, 'deleteBlogCategory']);
+        Route::get('/blog/tags', [AdminController::class, 'blogTags']);
+        Route::post('/blog/tags', [AdminController::class, 'storeBlogTag']);
+        Route::delete('/blog/tags/{id}', [AdminController::class, 'deleteBlogTag']);
+
+        // FAQs
+        Route::get('/faq-categories', [AdminController::class, 'faqCategories']);
+        Route::post('/faq-categories', [AdminController::class, 'storeFaqCategory']);
+        Route::post('/faq-categories/{id}', [AdminController::class, 'updateFaqCategory']);
+        Route::delete('/faq-categories/{id}', [AdminController::class, 'deleteFaqCategory']);
+        Route::get('/faqs', [AdminController::class, 'faqs']);
+        Route::post('/faqs', [AdminController::class, 'storeFaq']);
+        Route::post('/faqs/{id}', [AdminController::class, 'updateFaq']);
+        Route::delete('/faqs/{id}', [AdminController::class, 'deleteFaq']);
+
+        // Testimonials
+        Route::get('/testimonials', [AdminController::class, 'testimonials']);
+        Route::post('/testimonials', [AdminController::class, 'storeTestimonial']);
+        Route::post('/testimonials/{id}', [AdminController::class, 'updateTestimonial']);
+        Route::delete('/testimonials/{id}', [AdminController::class, 'deleteTestimonial']);
+
+        // Newsletter
+        Route::get('/newsletter', [AdminController::class, 'newsletterSubscribers']);
+        Route::delete('/newsletter/{id}', [AdminController::class, 'deleteSubscriber']);
+
+        // Flash Sales
+        Route::get('/flash-sales', [AdminController::class, 'flashSales']);
+        Route::post('/flash-sales', [AdminController::class, 'storeFlashSale']);
+        Route::post('/flash-sales/{id}', [AdminController::class, 'updateFlashSale']);
+        Route::delete('/flash-sales/{id}', [AdminController::class, 'deleteFlashSale']);
+
+        // Product Labels
+        Route::get('/product-labels', [AdminController::class, 'productLabels']);
+        Route::post('/product-labels', [AdminController::class, 'storeProductLabel']);
+        Route::post('/product-labels/{id}', [AdminController::class, 'updateProductLabel']);
+        Route::delete('/product-labels/{id}', [AdminController::class, 'deleteProductLabel']);
+
+        // Order Returns
+        Route::get('/order-returns', [AdminController::class, 'orderReturns']);
+        Route::post('/order-returns', [AdminController::class, 'storeOrderReturn']);
+        Route::post('/order-returns/{id}', [AdminController::class, 'updateOrderReturn']);
+        Route::delete('/order-returns/{id}', [AdminController::class, 'deleteOrderReturn']);
+
+        // Shipments
+        Route::get('/shipments', [AdminController::class, 'shipments']);
+        Route::post('/shipments', [AdminController::class, 'storeShipment']);
+        Route::post('/shipments/{id}', [AdminController::class, 'updateShipment']);
+        Route::delete('/shipments/{id}', [AdminController::class, 'deleteShipment']);
+
+        // Invoices
+        Route::get('/invoices', [AdminController::class, 'invoices']);
+        Route::post('/invoices', [AdminController::class, 'storeInvoice']);
+        Route::post('/invoices/{id}', [AdminController::class, 'updateInvoice']);
+        Route::delete('/invoices/{id}', [AdminController::class, 'deleteInvoice']);
+
+        // Pages
+        Route::get('/pages', [AdminController::class, 'pages']);
+        Route::post('/pages', [AdminController::class, 'storePage']);
+        Route::post('/pages/{id}', [AdminController::class, 'updatePage']);
+        Route::delete('/pages/{id}', [AdminController::class, 'deletePage']);
+
+        // Locations
+        Route::get('/countries', [AdminController::class, 'countries']);
+        Route::post('/countries', [AdminController::class, 'storeCountry']);
+        Route::post('/countries/{id}', [AdminController::class, 'updateCountry']);
+        Route::delete('/countries/{id}', [AdminController::class, 'deleteCountry']);
+        Route::get('/states', [AdminController::class, 'states']);
+        Route::post('/states', [AdminController::class, 'storeState']);
+        Route::post('/states/{id}', [AdminController::class, 'updateState']);
+        Route::delete('/states/{id}', [AdminController::class, 'deleteState']);
+        Route::get('/cities', [AdminController::class, 'cities']);
+        Route::post('/cities', [AdminController::class, 'storeCity']);
+        Route::post('/cities/{id}', [AdminController::class, 'updateCity']);
+        Route::delete('/cities/{id}', [AdminController::class, 'deleteCity']);
+
+        // Media
+        Route::get('/media', [AdminController::class, 'media']);
+        Route::post('/media', [AdminController::class, 'storeMedia']);
+        Route::delete('/media/{id}', [AdminController::class, 'deleteMedia']);
+
+        // Menus
+        Route::get('/menus', [AdminController::class, 'menus']);
+        Route::post('/menus', [AdminController::class, 'storeMenu']);
+        Route::post('/menus/{id}', [AdminController::class, 'updateMenu']);
+        Route::delete('/menus/{id}', [AdminController::class, 'deleteMenu']);
+        Route::post('/menus/{id}/items', [AdminController::class, 'storeMenuItem']);
+        Route::delete('/menu-items/{id}', [AdminController::class, 'deleteMenuItem']);
+
+        // Ads
+        Route::get('/ads', [AdminController::class, 'ads']);
+        Route::post('/ads', [AdminController::class, 'storeAd']);
+        Route::post('/ads/{id}', [AdminController::class, 'updateAd']);
+        Route::delete('/ads/{id}', [AdminController::class, 'deleteAd']);
+
+        // Discounts
+        Route::get('/discounts', [AdminController::class, 'discounts']);
+        Route::post('/discounts', [AdminController::class, 'storeDiscount']);
+        Route::post('/discounts/{id}', [AdminController::class, 'updateDiscount']);
+        Route::delete('/discounts/{id}', [AdminController::class, 'deleteDiscount']);
+
+        // Payment Transactions
+        Route::get('/payment-transactions', [AdminController::class, 'paymentTransactions']);
+
+        // Custom Fields
+        Route::get('/custom-fields', [AdminController::class, 'customFields']);
+        Route::post('/custom-fields', [AdminController::class, 'storeCustomField']);
+        Route::post('/custom-fields/{id}', [AdminController::class, 'updateCustomField']);
+        Route::delete('/custom-fields/{id}', [AdminController::class, 'deleteCustomField']);
+
+        // Widgets
+        Route::get('/widgets', [AdminController::class, 'widgets']);
+        Route::post('/widgets', [AdminController::class, 'storeWidget']);
+        Route::post('/widgets/{id}', [AdminController::class, 'updateWidget']);
+        Route::delete('/widgets/{id}', [AdminController::class, 'deleteWidget']);
+
+        // Reports
+        Route::get('/reports', [AdminController::class, 'reports']);
+
+        // Attributes
+        Route::get('/attributes', [AdminController::class, 'attributes']);
+        Route::post('/attributes', [AdminController::class, 'storeAttribute']);
+        Route::post('/attributes/{id}', [AdminController::class, 'updateAttribute']);
+        Route::delete('/attributes/{id}', [AdminController::class, 'deleteAttribute']);
+
+        // Spec Groups
+        Route::post('/spec-groups', [AdminController::class, 'specGroups']);
+        Route::post('/spec-groups/store', [AdminController::class, 'storeSpecGroup']);
+        Route::post('/spec-groups/{id}', [AdminController::class, 'updateSpecGroup']);
+        Route::delete('/spec-groups/{id}', [AdminController::class, 'deleteSpecGroup']);
+
+        // Spec Attributes
+        Route::post('/spec-attributes', [AdminController::class, 'specAttributes']);
+        Route::post('/spec-attributes/store', [AdminController::class, 'storeSpecAttribute']);
+        Route::post('/spec-attributes/{id}', [AdminController::class, 'updateSpecAttribute']);
+        Route::delete('/spec-attributes/{id}', [AdminController::class, 'deleteSpecAttribute']);
+
+        // Collections
+        Route::get('/collections', [AdminController::class, 'collections']);
+        Route::post('/collections', [AdminController::class, 'storeCollection']);
+        Route::post('/collections/{id}', [AdminController::class, 'updateCollection']);
+        Route::delete('/collections/{id}', [AdminController::class, 'deleteCollection']);
+
+        // Languages
+        Route::get('/languages', [AdminController::class, 'languages']);
+        Route::post('/languages', [AdminController::class, 'storeLanguage']);
+        Route::post('/languages/{id}', [AdminController::class, 'updateLanguage']);
+        Route::delete('/languages/{id}', [AdminController::class, 'deleteLanguage']);
+
+        // Settings
+        Route::post('/settings', [AdminController::class, 'updateSettings']);
+
+        // Live Chats
+        Route::post('/live-chats', [AdminController::class, 'liveChats']);
+        Route::post('/live-chats/{id}/messages', [AdminController::class, 'liveChatMessages']);
+        Route::post('/live-chats/{id}/reply', [AdminController::class, 'sendLiveChatReply']);
+
+        // Steadfasts
+        Route::post('/steadfasts', [AdminController::class, 'steadfasts']);
+        Route::post('/steadfasts/store', [AdminController::class, 'storeSteadfast']);
+        Route::post('/steadfasts/{id}', [AdminController::class, 'updateSteadfast']);
+        Route::delete('/steadfasts/{id}', [AdminController::class, 'deleteSteadfast']);
+
+        // SMS Gateways
+        Route::post('/sms-gateways', [AdminController::class, 'smsGateways']);
+        Route::post('/sms-gateways/store', [AdminController::class, 'storeSmsGateway']);
+        Route::post('/sms-gateways/{id}', [AdminController::class, 'updateSmsGateway']);
+        Route::delete('/sms-gateways/{id}', [AdminController::class, 'deleteSmsGateway']);
+
+        // SMS Logs
+        Route::post('/sms-logs', [AdminController::class, 'smsLogs']);
+
+        // Themes
+        Route::post('/themes', [AdminController::class, 'themes']);
+        Route::post('/themes/{id}/activate', [AdminController::class, 'activateTheme']);
+        Route::delete('/themes/{id}', [AdminController::class, 'deleteTheme']);
+
+        // Barcode Templates
+        Route::post('/barcode-templates', [AdminController::class, 'barcodeTemplates']);
+        Route::post('/barcode-templates/store', [AdminController::class, 'storeBarcodeTemplate']);
+        Route::post('/barcode-templates/{id}', [AdminController::class, 'updateBarcodeTemplate']);
+        Route::delete('/barcode-templates/{id}', [AdminController::class, 'deleteBarcodeTemplate']);
+
+        // Payment Methods
+        Route::post('/payment-methods', [AdminController::class, 'paymentMethods']);
+        Route::post('/payment-methods/store', [AdminController::class, 'storePaymentMethod']);
+        Route::post('/payment-methods/{id}', [AdminController::class, 'updatePaymentMethod']);
+        Route::delete('/payment-methods/{id}', [AdminController::class, 'deletePaymentMethod']);
+
+        // Incomplete Orders
+        Route::post('/incomplete-orders', [AdminController::class, 'incompleteOrders']);
+
+        // Admin Profile
+        Route::get('/admins/profile', [AdminController::class, 'adminProfile']);
+        Route::post('/admins/profile', [AdminController::class, 'updateAdminProfile']);
+        Route::post('/admins/password', [AdminController::class, 'updateAdminPassword']);
+
+        // System
+        Route::post('/system/cache', [AdminController::class, 'clearCache']);
+        Route::get('/system/logs', [AdminController::class, 'systemLogs']);
     });
 });

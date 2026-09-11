@@ -1,6 +1,8 @@
 @php
     $activeTitle = trim($__env->yieldContent('title'));
     $pageTitle = $activeTitle !== '' ? $activeTitle : ($pageTitle ?? 'Admin');
+    $currentUrl = request()->url();
+    $seg = request()->segment(2) ?? '';
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -17,7 +19,7 @@
 <body class="min-h-screen bg-cream text-ink-950 antialiased">
     <div class="flex h-screen overflow-hidden">
         {{-- Sidebar --}}
-        <aside class="hidden lg:flex h-full w-64 shrink-0 flex-col bg-ink-950 text-white">
+        <aside class="hidden lg:flex h-full w-64 shrink-0 flex-col bg-ink-950 text-white" id="admin-sidebar">
             <div class="flex items-center gap-2.5 px-6 h-16 border-b border-white/10">
                 <span class="w-8 h-8 rounded-lg bg-brand-600 text-white font-display font-black flex items-center justify-center">R</span>
                 <div>
@@ -25,43 +27,279 @@
                     <p class="text-[10px] text-white/50 mt-0.5">Admin Console</p>
                 </div>
             </div>
-            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1 text-sm">
-                @php
-                    $nav = [
-                        ['/admin', 'Dashboard', 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z'],
-                        ['/admin/products', 'Products', 'M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z'],
-                        ['/admin/inventory', 'Inventory', 'M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z'],
-                        ['/admin/categories', 'Categories', 'M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z'],
-                        ['/admin/orders', 'Orders', 'M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25ZM6.75 12h.008v.008H6.75V12Zm0 3h.008v.008H6.75V15Zm0 3h.008v.008H6.75V18Z'],
-                        ['/admin/orders/track', 'Track Orders', 'M9 3.75H6.912a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H15M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859M12 3v8.25m0 0-3-3m3 3 3-3'],
-                        ['/admin/coupons', 'Coupons', 'M21 11.25v8.25a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 1 0 9.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1 1 14.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z'],
-                        ['/admin/users', 'Customers', 'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z'],
-                        ['/admin/reviews', 'Reviews', 'M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.061.513A3.995 3.995 0 0 0 2.25 6.741v4.018Z'],
-                        ['/admin/contact', 'Contact', 'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75'],
-                        ['/admin/deleted', 'Deleted Items', 'M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916'],
-                    ];
-                    $nav2 = [
-                        ['/admin/hero-slides', 'Hero Slides', 'M2.25 15.75 5.25 12l3.75 4.5 5.25-7.5 4.5 6.75H21M4.5 21h15a2.25 2.25 0 0 0 2.25-2.25V5.25A2.25 2.25 0 0 0 19.5 3h-15a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 4.5 21Z'],
-                        ['/admin/marquee', 'Marquee', 'M3.75 7.5h16.5M3.75 12h16.5M3.75 16.5h16.5'],
-                        ['/admin/payment', 'Payment & Shipping', 'M2.25 8.25h19.5v7.5H2.25v-7.5Zm7.5 7.5h4.5'],
-                        ['/admin/content', 'Content Manager', 'M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125'],
-                    ];
-                    $active = $pageTitle ?? '';
-                @endphp
-                <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Store</p>
-                @foreach($nav as [$href, $label, $icon])
-                <a href="{{ $href }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->url() === $href ? 'bg-brand-600 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }} transition-colors">
-                    <svg class="w-4.5 h-4.5 w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
-                    {{ $label }}
-                </a>
-                @endforeach
-                <p class="px-3 pt-5 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">Appearance</p>
-                @foreach($nav2 as [$href, $label, $icon])
-                <a href="{{ $href }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->url() === $href ? 'bg-brand-600 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }} transition-colors">
-                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
-                    {{ $label }}
-                </a>
-                @endforeach
+            <nav class="flex-1 overflow-y-auto py-4 px-3 text-sm" id="sidebar-nav">
+                {{-- Dashboard --}}
+                <div class="sidebar-item">
+                    <a href="/admin" class="sidebar-link {{ $seg === '' ? 'bg-brand-600 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg></span>
+                        <span class="sidebar-label">Dashboard</span>
+                    </a>
+                </div>
+
+                {{-- E-Commerce --}}
+                @php $ecommerceOpen = in_array($seg, ['products', 'categories', 'product-prices', 'product-inventory', 'product-tags', 'product-options', 'brands', 'collections', 'attributes', 'product-labels', 'custom-fields', 'spec-groups', 'spec-attributes', 'spec-tables']); @endphp
+                <div class="sidebar-item has-sub {{ $ecommerceOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5m8.25 3v6.75m0 0-3-3m3 3 3-3M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/></svg></span>
+                        <span class="sidebar-label">E-Commerce</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/products" class="sidebar-link" onclick="navigateTo('/admin/products')"><span class="sidebar-label">Products</span></a>
+                        <a href="/admin/categories" class="sidebar-link" onclick="navigateTo('/admin/categories')"><span class="sidebar-label">Product Categories</span></a>
+                        <a href="/admin/product-prices" class="sidebar-link" onclick="navigateTo('/admin/product-prices')"><span class="sidebar-label">Product Prices</span></a>
+                        <a href="/admin/product-inventory" class="sidebar-link" onclick="navigateTo('/admin/product-inventory')"><span class="sidebar-label">Product Inventory</span></a>
+                        <a href="/admin/product-tags" class="sidebar-link" onclick="navigateTo('/admin/product-tags')"><span class="sidebar-label">Product Tags</span></a>
+                        <a href="/admin/product-options" class="sidebar-link" onclick="navigateTo('/admin/product-options')"><span class="sidebar-label">Product Options</span></a>
+                        <a href="/admin/brands" class="sidebar-link" onclick="navigateTo('/admin/brands')"><span class="sidebar-label">Brands</span></a>
+                        <a href="/admin/collections" class="sidebar-link" onclick="navigateTo('/admin/collections')"><span class="sidebar-label">Collections</span></a>
+                        <a href="/admin/attributes" class="sidebar-link" onclick="navigateTo('/admin/attributes')"><span class="sidebar-label">Attributes</span></a>
+                        <a href="/admin/product-labels" class="sidebar-link" onclick="navigateTo('/admin/product-labels')"><span class="sidebar-label">Product Labels</span></a>
+                        <a href="/admin/custom-fields" class="sidebar-link" onclick="navigateTo('/admin/custom-fields')"><span class="sidebar-label">Custom Fields</span></a>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">Product Specification</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/spec-groups" class="sidebar-link" onclick="navigateTo('/admin/spec-groups')"><span class="sidebar-label">Groups</span></a>
+                                <a href="/admin/spec-attributes" class="sidebar-link" onclick="navigateTo('/admin/spec-attributes')"><span class="sidebar-label">Attributes</span></a>
+                                <a href="/admin/spec-tables" class="sidebar-link" onclick="navigateTo('/admin/spec-tables')"><span class="sidebar-label">Tables</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Orders --}}
+                @php $ordersOpen = in_array($seg, ['orders', 'incomplete-orders', 'order-returns', 'shipments', 'invoices']); @endphp
+                <div class="sidebar-item has-sub {{ $ordersOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"/></svg></span>
+                        <span class="sidebar-label">Orders</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/orders" class="sidebar-link" onclick="navigateTo('/admin/orders')"><span class="sidebar-label">All Orders</span></a>
+                        <a href="/admin/incomplete-orders" class="sidebar-link" onclick="navigateTo('/admin/incomplete-orders')"><span class="sidebar-label">Incomplete Orders</span></a>
+                        <a href="/admin/orders/track" class="sidebar-link" onclick="navigateTo('/admin/orders/track')"><span class="sidebar-label">Track Orders</span></a>
+                        <a href="/admin/order-returns" class="sidebar-link" onclick="navigateTo('/admin/order-returns')"><span class="sidebar-label">Order Returns</span></a>
+                        <a href="/admin/shipments" class="sidebar-link" onclick="navigateTo('/admin/shipments')"><span class="sidebar-label">Shipments</span></a>
+                        <a href="/admin/invoices" class="sidebar-link" onclick="navigateTo('/admin/invoices')"><span class="sidebar-label">Invoices</span></a>
+                    </div>
+                </div>
+
+                {{-- Customers --}}
+                @php $customersOpen = in_array($seg, ['users', 'reviews']); @endphp
+                <div class="sidebar-item has-sub {{ $customersOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg></span>
+                        <span class="sidebar-label">Customers</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/users" class="sidebar-link" onclick="navigateTo('/admin/users')"><span class="sidebar-label">All Customers</span></a>
+                        <a href="/admin/reviews" class="sidebar-link" onclick="navigateTo('/admin/reviews')"><span class="sidebar-label">Reviews</span></a>
+                    </div>
+                </div>
+
+                {{-- CMS --}}
+                @php $cmsOpen = in_array($seg, ['pages', 'blog', 'blog-categories', 'blog-tags', 'faqs', 'faq-categories', 'testimonials', 'contact', 'contact-fields']); @endphp
+                <div class="sidebar-item has-sub {{ $cmsOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"/></svg></span>
+                        <span class="sidebar-label">CMS</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/pages" class="sidebar-link" onclick="navigateTo('/admin/pages')"><span class="sidebar-label">Pages</span></a>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">Blog</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/blog/posts" class="sidebar-link" onclick="navigateTo('/admin/blog/posts')"><span class="sidebar-label">Posts</span></a>
+                                <a href="/admin/blog/categories" class="sidebar-link" onclick="navigateTo('/admin/blog/categories')"><span class="sidebar-label">Categories</span></a>
+                                <a href="/admin/blog/tags" class="sidebar-link" onclick="navigateTo('/admin/blog/tags')"><span class="sidebar-label">Tags</span></a>
+                            </div>
+                        </div>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">FAQs</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/faqs" class="sidebar-link" onclick="navigateTo('/admin/faqs')"><span class="sidebar-label">FAQs</span></a>
+                                <a href="/admin/faq-categories" class="sidebar-link" onclick="navigateTo('/admin/faq-categories')"><span class="sidebar-label">Categories</span></a>
+                            </div>
+                        </div>
+                        <a href="/admin/testimonials" class="sidebar-link" onclick="navigateTo('/admin/testimonials')"><span class="sidebar-label">Testimonials</span></a>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">Contact</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/contact" class="sidebar-link" onclick="navigateTo('/admin/contact')"><span class="sidebar-label">Messages</span></a>
+                                <a href="/admin/contacts/custom-fields" class="sidebar-link" onclick="navigateTo('/admin/contacts/custom-fields')"><span class="sidebar-label">Custom Fields</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Marketing --}}
+                @php $marketingOpen = in_array($seg, ['hero-slides', 'marquee', 'ads', 'coupons', 'discounts', 'flash-sales', 'newsletter', 'simple-sliders', 'whatsapp-floating-button']); @endphp
+                <div class="sidebar-item has-sub {{ $marketingOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.122.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"/></svg></span>
+                        <span class="sidebar-label">Marketing</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/hero-slides" class="sidebar-link" onclick="navigateTo('/admin/hero-slides')"><span class="sidebar-label">Hero Slides</span></a>
+                        <a href="/admin/marquee" class="sidebar-link" onclick="navigateTo('/admin/marquee')"><span class="sidebar-label">Marquee</span></a>
+                        <a href="/admin/ads" class="sidebar-link" onclick="navigateTo('/admin/ads')"><span class="sidebar-label">Ads</span></a>
+                        <a href="/admin/coupons" class="sidebar-link" onclick="navigateTo('/admin/coupons')"><span class="sidebar-label">Coupons</span></a>
+                        <a href="/admin/discounts" class="sidebar-link" onclick="navigateTo('/admin/discounts')"><span class="sidebar-label">Discounts</span></a>
+                        <a href="/admin/flash-sales" class="sidebar-link" onclick="navigateTo('/admin/flash-sales')"><span class="sidebar-label">Flash Sales</span></a>
+                        <a href="/admin/newsletter" class="sidebar-link" onclick="navigateTo('/admin/newsletter')"><span class="sidebar-label">Newsletter</span></a>
+                        <a href="/admin/simple-sliders" class="sidebar-link" onclick="navigateTo('/admin/simple-sliders')"><span class="sidebar-label">Simple Sliders</span></a>
+                        <a href="/admin/whatsapp-floating-button" class="sidebar-link" onclick="navigateTo('/admin/whatsapp-floating-button')"><span class="sidebar-label">WhatsApp Button</span></a>
+                    </div>
+                </div>
+
+                {{-- Content Manager --}}
+                @php $contentManagerOpen = in_array($seg, ['menus', 'media']); @endphp
+                <div class="sidebar-item has-sub {{ $contentManagerOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25a2.25 2.25 0 0 1-2.25-2.25v-2.25Z"/></svg></span>
+                        <span class="sidebar-label">Content Manager</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/menus" class="sidebar-link" onclick="navigateTo('/admin/menus')"><span class="sidebar-label">Menus</span></a>
+                        <a href="/admin/media" class="sidebar-link" onclick="navigateTo('/admin/media')"><span class="sidebar-label">Media Library</span></a>
+                    </div>
+                </div>
+
+                {{-- Locations --}}
+                @php $locationsOpen = in_array($seg, ['countries', 'states', 'cities', 'bulk-import', 'export']); @endphp
+                <div class="sidebar-item has-sub {{ $locationsOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"/></svg></span>
+                        <span class="sidebar-label">Locations</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/countries" class="sidebar-link" onclick="navigateTo('/admin/countries')"><span class="sidebar-label">Countries</span></a>
+                        <a href="/admin/states" class="sidebar-link" onclick="navigateTo('/admin/states')"><span class="sidebar-label">States</span></a>
+                        <a href="/admin/cities" class="sidebar-link" onclick="navigateTo('/admin/cities')"><span class="sidebar-label">Cities</span></a>
+                        <a href="/admin/locations/bulk-import" class="sidebar-link" onclick="navigateTo('/admin/locations/bulk-import')"><span class="sidebar-label">Bulk Import</span></a>
+                        <a href="/admin/locations/export" class="sidebar-link" onclick="navigateTo('/admin/locations/export')"><span class="sidebar-label">Export</span></a>
+                    </div>
+                </div>
+
+                {{-- Payments --}}
+                @php $paymentsOpen = in_array($seg, ['payment-transactions', 'payments', 'payment']); @endphp
+                <div class="sidebar-item has-sub {{ $paymentsOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/></svg></span>
+                        <span class="sidebar-label">Payments</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/transactions" class="sidebar-link" onclick="navigateTo('/admin/transactions')"><span class="sidebar-label">Transactions</span></a>
+                        <a href="/admin/payment-methods" class="sidebar-link" onclick="navigateTo('/admin/payment-methods')"><span class="sidebar-label">Payment Methods</span></a>
+                        <a href="/admin/payment-transactions" class="sidebar-link" onclick="navigateTo('/admin/payment-transactions')"><span class="sidebar-label">Payment Logs</span></a>
+                    </div>
+                </div>
+
+                {{-- Shipping --}}
+                <div class="sidebar-item has-sub">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.139-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25m-2.25 0h-2.25m0 0v-.003c0-.276.112-.54.31-.732a1.5 1.5 0 0 1 1.09-.457h.003c.385 0 .753.157 1.02.438l.694.694a1.5 1.5 0 0 1 .438 1.02v.003c0 .385-.157.753-.438 1.02l-.694.694a1.5 1.5 0 0 1-1.02.438h-.003a1.5 1.5 0 0 1-1.09-.457 2.25 2.25 0 0 0-.31-.732V6.75m0 0V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875v10.5c0 .621.504 1.125 1.125 1.125h.75"/></svg></span>
+                        <span class="sidebar-label">Shipping</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/steadfasts" class="sidebar-link" onclick="navigateTo('/admin/steadfasts')"><span class="sidebar-label">Steadfast</span></a>
+                    </div>
+                </div>
+
+                {{-- Communication --}}
+                @php $communicationOpen = in_array($seg, ['sms-gateways', 'sms-logs', 'live-chat']); @endphp
+                <div class="sidebar-item has-sub {{ $communicationOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"/></svg></span>
+                        <span class="sidebar-label">Communication</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">SMS</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/sms/gateways" class="sidebar-link" onclick="navigateTo('/admin/sms/gateways')"><span class="sidebar-label">Gateways</span></a>
+                                <a href="/admin/sms/logs" class="sidebar-link" onclick="navigateTo('/admin/sms/logs')"><span class="sidebar-label">Logs</span></a>
+                            </div>
+                        </div>
+                        <a href="/admin/live-chat" class="sidebar-link" onclick="navigateTo('/admin/live-chat')"><span class="sidebar-label">Live Chat</span></a>
+                    </div>
+                </div>
+
+                {{-- System --}}
+                @php $systemOpen = in_array($seg, ['reports', 'settings', 'theme', 'languages', 'admins', 'deleted', 'plugins', 'tools']); @endphp
+                <div class="sidebar-item has-sub {{ $systemOpen ? 'open' : '' }}">
+                    <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                        <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>
+                        <span class="sidebar-label">System</span>
+                        <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                    </a>
+                    <div class="sidebar-submenu">
+                        <a href="/admin/reports" class="sidebar-link" onclick="navigateTo('/admin/reports')"><span class="sidebar-label">Sales Reports</span></a>
+                        <a href="/admin/settings" class="sidebar-link" onclick="navigateTo('/admin/settings')"><span class="sidebar-label">General Settings</span></a>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">Appearance</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/theme/all" class="sidebar-link" onclick="navigateTo('/admin/theme/all')"><span class="sidebar-label">Themes</span></a>
+                                <a href="/admin/theme/options" class="sidebar-link" onclick="navigateTo('/admin/theme/options')"><span class="sidebar-label">Theme Options</span></a>
+                                <a href="/admin/theme/custom-css" class="sidebar-link" onclick="navigateTo('/admin/theme/custom-css')"><span class="sidebar-label">Custom CSS</span></a>
+                                <a href="/admin/theme/custom-js" class="sidebar-link" onclick="navigateTo('/admin/theme/custom-js')"><span class="sidebar-label">Custom JS</span></a>
+                                <a href="/admin/theme/custom-html" class="sidebar-link" onclick="navigateTo('/admin/theme/custom-html')"><span class="sidebar-label">Custom HTML</span></a>
+                                <a href="/admin/theme/robots-txt" class="sidebar-link" onclick="navigateTo('/admin/theme/robots-txt')"><span class="sidebar-label">Robots.txt</span></a>
+                            </div>
+                        </div>
+                        <a href="/admin/languages" class="sidebar-link" onclick="navigateTo('/admin/languages')"><span class="sidebar-label">Languages</span></a>
+                        <a href="/admin/admins" class="sidebar-link" onclick="navigateTo('/admin/admins')"><span class="sidebar-label">Administrators</span></a>
+                        <a href="/admin/deleted" class="sidebar-link" onclick="navigateTo('/admin/deleted')"><span class="sidebar-label">Deleted Items</span></a>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">Plugins</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/plugins/installed" class="sidebar-link" onclick="navigateTo('/admin/plugins/installed')"><span class="sidebar-label">Installed</span></a>
+                                <a href="/admin/plugins/new" class="sidebar-link" onclick="navigateTo('/admin/plugins/new')"><span class="sidebar-label">New</span></a>
+                            </div>
+                        </div>
+                        <div class="sidebar-item has-sub">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
+                                <span class="sidebar-label">Tools</span>
+                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                            </a>
+                            <div class="sidebar-submenu">
+                                <a href="/admin/tools/qr-barcode-generator" class="sidebar-link" onclick="navigateTo('/admin/tools/qr-barcode-generator')"><span class="sidebar-label">QR/Barcode Generator</span></a>
+                                <a href="/admin/barcode-generator/templates" class="sidebar-link" onclick="navigateTo('/admin/barcode-generator/templates')"><span class="sidebar-label">Barcode Templates</span></a>
+                                <a href="/admin/tools/data-synchronize" class="sidebar-link" onclick="navigateTo('/admin/tools/data-synchronize')"><span class="sidebar-label">Data Synchronize</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </nav>
             <div class="p-4 border-t border-white/10">
                 <a href="{{ route('admin.logout') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/70 hover:bg-white/10 hover:text-white text-sm transition-colors">
@@ -90,11 +328,20 @@
             </main>
         </div>
     </div>
-    {{-- Mobile nav (simple row of the main links) --}}
+    {{-- Mobile nav --}}
     <div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-ink-200/60 flex overflow-x-auto no-scrollbar">
-        @foreach(array_slice(array_merge($nav, $nav2), 0, 8) as [$href, $label, $icon])
-        <a href="{{ $href }}" class="flex-1 min-w-[76px] flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold {{ request()->url() === $href ? 'text-brand-600' : 'text-ink-400' }}">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+        @php
+            $mobileNav = [
+                ['/admin', 'Home'],
+                ['/admin/products', 'Products'],
+                ['/admin/orders', 'Orders'],
+                ['/admin/users', 'Customers'],
+                ['/admin/inventory', 'Stock'],
+                ['/admin/settings', 'Settings'],
+            ];
+        @endphp
+        @foreach($mobileNav as [$href, $label])
+        <a href="{{ $href }}" class="flex-1 min-w-[64px] flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold {{ $currentUrl === $href ? 'text-brand-600' : 'text-ink-400' }}">
             {{ $label }}
         </a>
         @endforeach
