@@ -23,6 +23,7 @@ class SiteService
             'paymentNote' => 'Send to this number and keep the transaction ID.',
             'shippingFee' => Rilito::SHIPPING_FEE,
             'freeShippingThreshold' => Rilito::FREE_SHIPPING_THRESHOLD,
+            'taxRate' => 0,
             'marqueeTexts' => [
                 'FREE DELIVERY ON ORDERS OVER ৳2,000',
                 'FLAT 40% OFF SELECTED STYLES — SALE NOW LIVE',
@@ -81,7 +82,7 @@ class SiteService
         return [
             'eyebrow' => 'The Rilito Edit',
             'title' => "From Eid Day To\nEveryday",
-            'subtitle' => "Panjabi that moves from the prayer mat to the family photo without missing a beat. Classic cottons for the midday sun, silk blends for the evening sessions.",
+            'subtitle' => 'Panjabi that moves from the prayer mat to the family photo without missing a beat. Classic cottons for the midday sun, silk blends for the evening sessions.',
             'image' => self::img('1490481651871-ab68de25d43d'),
             'primaryCta' => ['label' => 'Shop Panjabi', 'href' => '/category/panjabi'],
             'secondaryCta' => ['label' => 'View Combo Packs', 'href' => '/products?category=combo'],
@@ -104,6 +105,7 @@ class SiteService
     {
         try {
             $doc = Setting::where('key', $key)->first();
+
             return $doc ? $doc->value : ($fallback ?? self::defaults()[$key] ?? null);
         } catch (\Throwable $e) {
             return $fallback ?? self::defaults()[$key] ?? null;
@@ -117,6 +119,7 @@ class SiteService
         foreach (array_keys($d) as $key) {
             $out[$key] = self::setting($key, $d[$key]);
         }
+
         return $out;
     }
 
@@ -124,35 +127,47 @@ class SiteService
     {
         $code = strtoupper(trim($code));
         foreach ($coupons as $c) {
-            if (!($c['active'] ?? false)) continue;
-            if (strtoupper($c['code']) !== $code) continue;
+            if (! ($c['active'] ?? false)) {
+                continue;
+            }
+            if (strtoupper($c['code']) !== $code) {
+                continue;
+            }
             if (($c['type'] ?? '') === 'percent') {
                 return round($subtotal * ($c['value'] / 100));
             }
+
             return min((float) $c['value'], $subtotal);
         }
+
         return 0;
     }
 
     public static function searchProducts(string $query): array
     {
         $q = strtolower(trim($query));
-        if ($q === '') return [];
+        if ($q === '') {
+            return [];
+        }
         try {
             $products = Product::where('deleted', false)->get();
         } catch (\Throwable $e) {
             return [];
         }
         $tokens = preg_split('/\s+/', $q);
-        return $products->filter(function ($p) use ($tokens, $q) {
+
+        return $products->filter(function ($p) use ($tokens) {
             $haystack = strtolower(implode(' ', array_merge(
                 [$p->name, $p->description],
                 (array) $p->tags,
                 [$p->category]
             )));
             foreach ($tokens as $token) {
-                if (!str_contains($haystack, $token)) return false;
+                if (! str_contains($haystack, $token)) {
+                    return false;
+                }
             }
+
             return true;
         })->values()->map(fn ($p) => $p->toProductArray())->all();
     }

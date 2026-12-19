@@ -62,6 +62,17 @@
                             </div>
                             <p class="text-xs text-ink-400 mt-1.5">Pay in advance via our payment number and share the transaction ID.</p>
                         </button>
+                        @foreach(($paymentMethods ?? []) as $method)
+                        @if(!in_array($method['type'], ['cod', 'qr'], true))
+                        <button type="button" data-payment-option="{{ $method['type'] }}" class="text-left rounded-2xl ring-1 ring-ink-200 bg-white p-5 transition-all">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm">{{ $method['name'] }}</span>
+                                <svg class="w-5 h-5 text-ink-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                            </div>
+                            <p class="text-xs text-ink-400 mt-1.5">{{ $method['online'] ? 'Secure online payment - you will be redirected to the gateway.' : 'Pay using this method and share the reference with us.' }}</p>
+                        </button>
+                        @endif
+                        @endforeach
                     </div>
                     <div id="payment-qr-block" class="hidden mt-5 rounded-2xl bg-cream ring-1 ring-ink-200/60 p-5 text-sm">
                         <div class="flex flex-col sm:flex-row items-center gap-5">

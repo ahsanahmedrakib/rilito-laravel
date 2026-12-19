@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\FaqCategory;
 use App\Models\Page;
 use App\Models\Product;
+use App\Services\PaymentService;
 use App\Services\SiteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -177,7 +178,9 @@ class WebController
 
     public function checkout()
     {
-        return view('checkout', $this->shared());
+        return view('checkout', array_merge($this->shared(), [
+            'paymentMethods' => PaymentService::methods(),
+        ]));
     }
 
     public function contact()
@@ -193,7 +196,7 @@ class WebController
         }
 
         return view('account', array_merge($this->shared(), [
-            'user' => $customer->publicUser(),
+            'user' => json_decode(json_encode($customer), true) ?: [],
         ]));
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Address;
+use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -11,7 +12,7 @@ class AddressController
     public function index(Request $request)
     {
         $customer = Auth::guard('customer')->user();
-        if (! $customer) {
+        if (! $customer instanceof Customer) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         $addresses = $customer->addresses()->get()->map(fn ($a) => $a->toAddressArray())->values();
@@ -22,7 +23,7 @@ class AddressController
     public function store(Request $request)
     {
         $customer = Auth::guard('customer')->user();
-        if (! $customer) {
+        if (! $customer instanceof Customer) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         $data = $this->validateAddress($request);
@@ -47,7 +48,7 @@ class AddressController
     public function update(Request $request, int $id)
     {
         $customer = Auth::guard('customer')->user();
-        if (! $customer) {
+        if (! $customer instanceof Customer) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         $address = $customer->addresses()->where('id', $id)->first();
@@ -70,7 +71,7 @@ class AddressController
     public function destroy(Request $request, int $id)
     {
         $customer = Auth::guard('customer')->user();
-        if (! $customer) {
+        if (! $customer instanceof Customer) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         $address = $customer->addresses()->where('id', $id)->first();
@@ -85,7 +86,7 @@ class AddressController
     public function setDefault(Request $request, int $id)
     {
         $customer = Auth::guard('customer')->user();
-        if (! $customer) {
+        if (! $customer instanceof Customer) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
         $address = $customer->addresses()->where('id', $id)->first();

@@ -230,6 +230,11 @@ class AdminPageController
         return view('admin.payment-transactions', ['pageTitle' => 'Payment Transactions']);
     }
 
+    public function transactions()
+    {
+        return view('admin.transactions', ['pageTitle' => 'Transactions']);
+    }
+
     public function customFields()
     {
         return view('admin.custom-fields', ['pageTitle' => 'Custom Fields']);
@@ -292,7 +297,7 @@ class AdminPageController
 
     public function contacts()
     {
-        return view('admin.contacts');
+        return view('admin.contact');
     }
 
     public function contactsCustomFields()
@@ -398,16 +403,6 @@ class AdminPageController
     public function qrBarcodeGenerator()
     {
         return view('admin.qr-barcode-generator');
-    }
-
-    public function pluginsInstalled()
-    {
-        return view('admin.plugins-installed');
-    }
-
-    public function pluginsNew()
-    {
-        return view('admin.plugins-new');
     }
 
     public function toolsDataSync()

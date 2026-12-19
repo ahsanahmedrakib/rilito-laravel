@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Admin;
 use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
 
 class AuthController
 {
@@ -23,6 +23,7 @@ class AuthController
 
         if (Auth::guard('admin')->attempt($credentials)) {
             $request->session()->regenerate();
+
             return redirect()->intended('/admin');
         }
 
@@ -36,6 +37,7 @@ class AuthController
         Auth::guard('admin')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/admin/login');
     }
 
@@ -44,6 +46,7 @@ class AuthController
         if (Auth::guard('customer')->check()) {
             return redirect('/account');
         }
+
         return view('auth.login');
     }
 
@@ -56,8 +59,10 @@ class AuthController
 
         if (Auth::guard('customer')->attempt($credentials)) {
             $request->session()->regenerate();
+            /** @var Customer $customer */
             $customer = Auth::guard('customer')->user();
-            session()->put('customer_profile', $customer->publicUser());
+            session()->put('customer_profile', $this->customerProfile($customer));
+
             return redirect('/account');
         }
 
@@ -71,6 +76,7 @@ class AuthController
         if (Auth::guard('customer')->check()) {
             return redirect('/account');
         }
+
         return view('auth.register');
     }
 
@@ -103,7 +109,84 @@ class AuthController
         Auth::guard('customer')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/');
+    }
+
+    public function forgotPasswordForm()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function customerForgotPassword(Request $request)
+    {
+        $request->validate(['email' => ['required', 'email']]);
+
+        $status = Password::broker('customers')->sendResetLink([
+            'email' => strtolower($request->input('email')),
+        ]);
+
+        return $status === Password::RESET_LINK_SENT
+            ? back()->with('success', __($status))
+            : back()->withErrors(['email' => __($status)]);
+    }
+
+    public function resetPasswordForm(Request $request, string $token)
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email', ''),
+        ]);
+    }
+
+    public function customerResetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::broker('customers')->reset($data, function (Customer $customer, string $password) {
+            $customer->forceFill(['password_hash' => Customer::hashPassword($password)])->save();
+        });
+
+        return $status === Password::PASSWORD_RESET
+            ? redirect('/login')->with('success', 'Your password has been reset. Please sign in.')
+            : back()->withErrors(['email' => __($status)]);
+    }
+
+    public function apiForgotPassword(Request $request)
+    {
+        $data = $request->validate(['email' => ['required', 'email']]);
+
+        $status = Password::broker('customers')->sendResetLink([
+            'email' => strtolower($data['email']),
+        ]);
+
+        return response()->json(
+            ['ok' => $status === Password::RESET_LINK_SENT, 'message' => __($status)],
+            $status === Password::RESET_LINK_SENT ? 200 : 422
+        );
+    }
+
+    public function apiResetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::broker('customers')->reset($data, function (Customer $customer, string $password) {
+            $customer->forceFill(['password_hash' => Customer::hashPassword($password)])->save();
+        });
+
+        if ($status === Password::PASSWORD_RESET) {
+            return response()->json(['ok' => true]);
+        }
+
+        return response()->json(['error' => __($status)], 422);
     }
 
     public function apiAdminLogin(Request $request)
@@ -115,6 +198,7 @@ class AuthController
 
         if (Auth::guard('admin')->attempt($data)) {
             $admin = Auth::guard('admin')->user();
+
             return response()->json([
                 'admin' => ['id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'role' => $admin->role],
             ]);
@@ -131,9 +215,12 @@ class AuthController
         ]);
 
         if (Auth::guard('customer')->attempt($data)) {
+            /** @var Customer $customer */
             $customer = Auth::guard('customer')->user();
-            session()->put('customer_profile', $customer->publicUser());
-            return response()->json(['user' => $customer->publicUser()]);
+            $profile = $this->customerProfile($customer);
+            session()->put('customer_profile', $profile);
+
+            return response()->json(['user' => $profile]);
         }
 
         return response()->json(['error' => 'Invalid credentials.'], 401);
@@ -158,23 +245,27 @@ class AuthController
         ]);
 
         Auth::guard('customer')->login($customer);
-        session()->put('customer_profile', $customer->publicUser());
+        $profile = $this->customerProfile($customer);
+        session()->put('customer_profile', $profile);
 
-        return response()->json(['user' => $customer->publicUser()]);
+        return response()->json(['user' => $profile]);
     }
 
     public function apiMe(Request $request)
     {
+        /** @var Customer|null $user */
         $user = Auth::guard('customer')->user();
-        return response()->json(['user' => $user ? $user->publicUser() : null]);
+
+        return response()->json(['user' => $user ? $this->customerProfile($user) : null]);
     }
 
     public function apiAdminMe(Request $request)
     {
         $admin = Auth::guard('admin')->user();
-        if (!$admin) {
+        if (! $admin) {
             return response()->json(['error' => 'Unauthorized'], 401);
         }
+
         return response()->json([
             'admin' => ['id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'role' => $admin->role],
         ]);
@@ -185,6 +276,7 @@ class AuthController
         Auth::guard('customer')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return response()->json(['ok' => true]);
     }
 
@@ -193,11 +285,24 @@ class AuthController
         Auth::guard('admin')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return response()->json(['ok' => true]);
     }
 
     public function apiRefresh(Request $request)
     {
         return response()->json(['ok' => true]);
+    }
+
+    private function customerProfile(Customer $customer): array
+    {
+        return [
+            'id' => $customer->id,
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => $customer->phone,
+            'address' => $customer->address,
+            'city' => $customer->city,
+        ];
     }
 }

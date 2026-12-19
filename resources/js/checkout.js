@@ -245,10 +245,10 @@ export function initCheckoutPage() {
         const fd = new FormData(form);
         const payload = Object.fromEntries(fd.entries());
 
-        let discount = 0;
+        let couponCode = '';
         try {
             const c = JSON.parse(sessionStorage.getItem('rilito-coupon') || 'null');
-            if (c && c.discount) discount = Number(c.discount);
+            if (c && c.code) couponCode = c.code;
         } catch (err) {}
 
         const orderBody = {
@@ -264,7 +264,7 @@ export function initCheckoutPage() {
             area: payload.area || '',
             payment: payload.payment || 'cod',
             transactionId: payload.transactionId || '',
-            discount,
+            couponCode,
         };
 
         const submitBtn = $('#place-order-btn', root);
@@ -279,12 +279,25 @@ export function initCheckoutPage() {
 
         try {
             const res = await S.api('/api/orders', { method: 'POST', body: JSON.stringify(orderBody) });
+            if (res.paymentUrl) {
+                S.addOrder(res.order);
+                S.clearCart();
+                sessionStorage.removeItem('rilito-coupon');
+                window.location.href = res.paymentUrl;
+                return;
+            }
+            if (res.paymentError) S.toast('Payment unavailable', res.paymentError, 'error');
             complete(res.order);
         } catch (err) {
             // offline fallback: build order locally
             const settings = S.state.settings || {};
             const subtotal = S.cartSubtotal();
             const shipping = subtotal >= Number(settings.freeShippingThreshold || 2000) ? 0 : Number(settings.shippingFee || 100);
+            let discount = 0;
+            try {
+                const c = JSON.parse(sessionStorage.getItem('rilito-coupon') || 'null');
+                if (c && c.discount) discount = Number(c.discount);
+            } catch (e) {}
             const localOrder = {
                 id: 'RIL-' + Date.now().toString(36).toUpperCase().slice(-6) + Math.floor(Math.random() * 90 + 10),
                 items: orderBody.items,

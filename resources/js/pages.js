@@ -205,27 +205,138 @@ export function initAccount() {
     if (!root) return;
 
     const form = $('#profile-form', root);
-    form?.addEventListener('submit', (e) => {
+    form?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        S.toast('Profile updated', 'Your details have been saved.', 'success');
+        const fd = new FormData(form);
+        try {
+            const res = await S.api('/api/customer/profile', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: fd.get('name') || '',
+                    phone: fd.get('phone') || '',
+                    address: fd.get('address') || '',
+                    city: fd.get('city') || '',
+                }),
+            });
+            S.toast('Profile updated', `Saved for ${res.user.name}.`, 'success');
+        } catch (err) {
+            S.toast('Could not save profile', err.message || 'Please sign in and try again.', 'error');
+        }
     });
 
     const ordersWrap = $('#account-orders', root);
-    if (ordersWrap && S.state.orders.length) {
-        ordersWrap.innerHTML = S.state.orders.slice(0, 10).map((o) => `
-          <a href="/order/${esc(o.id)}" class="flex items-center justify-between gap-3 rounded-2xl bg-white ring-1 ring-ink-200/60 px-5 py-4 hover:ring-brand-300 transition-shadow">
-            <div class="min-w-0">
-              <p class="font-mono font-bold text-sm">${esc(o.id)}</p>
-              <p class="text-xs text-ink-400 mt-1">${esc(o.date.split('T')[0])} · ${o.items.length} item${o.items.length > 1 ? 's' : ''}</p>
+    const orderRow = (o) => `
+          <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 px-5 py-4">
+            <a href="/order/${esc(o.id)}" class="flex items-center justify-between gap-3 hover:opacity-80">
+              <div class="min-w-0">
+                <p class="font-mono font-bold text-sm">${esc(o.id)}</p>
+                <p class="text-xs text-ink-400 mt-1">${esc(String(o.date || '').split('T')[0])} · ${o.items.length} item${o.items.length > 1 ? 's' : ''}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="rounded-full bg-ink-100 text-ink-700 text-[11px] font-bold px-3 py-1">${esc(o.status)}</span>
+                <p class="font-bold text-sm mt-1.5">${price(o.total)}</p>
+              </div>
+            </a>
+            <div class="mt-3 flex flex-wrap gap-2">
+              ${o.cancellable ? `<button data-cancel-order="${esc(o.id)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-[11px] font-bold text-brand-600 hover:ring-brand-400">Cancel order</button>` : ''}
+              ${o.returnable ? `<button data-return-order="${esc(o.id)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-[11px] font-bold hover:ring-brand-400">Request return</button>` : ''}
+              <a href="/order/${esc(o.id)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-[11px] font-bold hover:ring-brand-400">Details</a>
             </div>
-            <div class="text-right shrink-0">
-              <span class="rounded-full bg-ink-100 text-ink-700 text-[11px] font-bold px-3 py-1">${esc(o.status)}</span>
-              <p class="font-bold text-sm mt-1.5">${price(o.total)}</p>
-            </div>
-          </a>`).join('');
-    } else if (ordersWrap) {
-        ordersWrap.innerHTML = `<p class="text-sm text-ink-400 py-6">No orders yet. <a href="/products" class="text-brand-600 font-semibold">Start shopping</a>.</p>`;
+          </div>`;
+
+    async function loadOrders() {
+        if (!ordersWrap) return;
+        let orders = [];
+        try {
+            orders = (await S.api('/api/customer/orders')).orders || [];
+        } catch (e) {
+            orders = S.state.orders;
+        }
+        ordersWrap.innerHTML = orders.length
+            ? orders.slice(0, 10).map(orderRow).join('')
+            : `<p class="text-sm text-ink-400 py-6">No orders yet. <a href="/products" class="text-brand-600 font-semibold">Start shopping</a>.</p>`;
     }
+    loadOrders();
+
+    root.addEventListener('click', async (e) => {
+        const cancel = e.target.closest('[data-cancel-order]');
+        if (cancel) {
+            if (!window.confirm('Cancel this order?')) return;
+            try {
+                await S.api('/api/customer/orders/' + cancel.dataset.cancelOrder + '/cancel', { method: 'POST' });
+                S.toast('Order cancelled', '', 'success');
+                loadOrders();
+            } catch (err) {
+                S.toast('Could not cancel', err.message, 'error');
+            }
+            return;
+        }
+        const ret = e.target.closest('[data-return-order]');
+        if (ret) {
+            $('#return-order-id').value = ret.dataset.returnOrder;
+            $('#return-modal').classList.remove('hidden');
+        }
+    });
+
+    $('#return-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = $('#return-order-id').value;
+        const reason = $('#return-reason').value.trim();
+        if (!reason) return;
+        try {
+            await S.api('/api/customer/orders/' + id + '/return', { method: 'POST', body: JSON.stringify({ reason }) });
+            S.toast('Return requested', 'Our team will contact you shortly.', 'success');
+            $('#return-modal').classList.add('hidden');
+            $('#return-reason').value = '';
+            loadOrders();
+        } catch (err) {
+            S.toast('Could not request return', err.message, 'error');
+        }
+    });
+    root.querySelectorAll('[data-close-return]').forEach((el) => el.addEventListener('click', () => $('#return-modal').classList.add('hidden')));
+
+    const wishWrap = $('#account-wishlist', root);
+    if (wishWrap) {
+        const renderWishlist = () => {
+            const items = S.state.wishlist
+                .map((id) => S.productById(id) || S.state.products.find((p) => p.slug === id))
+                .filter(Boolean);
+            wishWrap.innerHTML = items.length ? items.slice(0, 8).map((p) => `
+              <div class="rounded-2xl ring-1 ring-ink-200 overflow-hidden">
+                <a href="/product/${esc(p.slug)}"><img src="${esc((p.images && p.images[0]) || '')}" class="aspect-[4/5] w-full object-cover bg-ink-100" alt="${esc(p.name)}"></a>
+                <div class="p-3">
+                  <p class="text-sm font-semibold line-clamp-1">${esc(p.name)}</p>
+                  <p class="text-xs font-bold mt-1">${price(p.salePrice ?? p.price)}</p>
+                  <button data-remove-wish="${esc(p.slug || p.pid)}" class="mt-2 text-[11px] font-bold text-brand-600">Remove</button>
+                </div>
+              </div>`).join('') : `<p class="text-sm text-ink-400 col-span-full">Your wishlist is empty.</p>`;
+        };
+        renderWishlist();
+        document.addEventListener('rilito:store', renderWishlist);
+        wishWrap.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-remove-wish]');
+            if (btn) S.toggleWishlist(btn.dataset.removeWish);
+        });
+    }
+
+    $('#password-form', root)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+            await S.api('/api/customer/password', {
+                method: 'POST',
+                body: JSON.stringify({
+                    currentPassword: fd.get('currentPassword'),
+                    password: fd.get('password'),
+                    password_confirmation: fd.get('password_confirmation'),
+                }),
+            });
+            e.target.reset();
+            S.toast('Password updated', '', 'success');
+        } catch (err) {
+            S.toast('Could not update password', err.message, 'error');
+        }
+    });
 
     /* ---- Address book ---- */
     const addrRoot = $('[data-address-book]', root);
@@ -595,7 +706,7 @@ export function initAuthValidation() {
     };
     const loginForm = document.querySelector('#login-form');
     if (loginForm) {
-        ['input', 'blur'].forEach((ev) => loginForm.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(loginForm, schemaLogin))));
+        ['input', 'blur'].forEach((ev) => loginForm.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(loginForm, schemaLogin, { only: el.name }))));
         loginForm.addEventListener('submit', (e) => {
             const { valid } = validateSchema(loginForm, schemaLogin);
             if (!valid) e.preventDefault();
@@ -611,7 +722,7 @@ export function initAuthValidation() {
             password: v.string().required('Password is required').min(8, 'Password must be at least 8 characters'),
             password_confirmation: v.string().required('Confirm your password').matches('password', 'Passwords do not match'),
         };
-        ['input', 'blur'].forEach((ev) => registerForm.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(registerForm, schema))));
+        ['input', 'blur'].forEach((ev) => registerForm.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(registerForm, schema, { only: el.name }))));
         registerForm.addEventListener('submit', (e) => {
             const { valid } = validateSchema(registerForm, schema);
             if (!valid) e.preventDefault();

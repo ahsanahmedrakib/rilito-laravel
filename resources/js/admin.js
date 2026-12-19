@@ -12,14 +12,22 @@ async function api(path, opts = {}) {
     const isForm = opts.body instanceof FormData;
     const hdrs = { ...headers(), ...(opts.headers || {}) };
     if (!isForm) hdrs['Content-Type'] = 'application/json';
-    const res = await fetch(path, { ...opts, headers: hdrs });
-    if (res.status === 401) {
-        window.location.href = '/admin/login';
-        throw new Error('Unauthorized');
+    document.dispatchEvent(new CustomEvent('rilito:request-start'));
+    try {
+        const res = await fetch(path, { ...opts, headers: hdrs });
+        if (res.status === 401) {
+            window.location.href = '/admin/login';
+            throw new Error('Unauthorized');
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const firstError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+            throw new Error(data.error || firstError || data.message || 'Request failed');
+        }
+        return data;
+    } finally {
+        document.dispatchEvent(new CustomEvent('rilito:request-done'));
     }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Request failed');
-    return data;
 }
 
 function toast(msg, type = 'success') {
@@ -28,6 +36,172 @@ function toast(msg, type = 'success') {
     el.textContent = msg;
     document.body.appendChild(el);
     setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 350); }, 2800);
+}
+
+/* ================= MODALS ================= */
+function modalFieldMarkup(field) {
+    const id = 'mf-' + Math.random().toString(36).slice(2);
+    const base = 'w-full rounded-xl bg-cream ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500';
+    const label = `<label class="text-xs font-bold text-ink-500 mb-1.5 block" for="${id}">${esc(field.label || field.name)}</label>`;
+
+    if (field.type === 'select') {
+        const options = (field.options || []).map((o) => `<option value="${esc(o.value)}" ${String(field.value ?? '') === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+        return `<div>${label}<select id="${id}" name="${field.name}" class="${base}">${options}</select></div>`;
+    }
+    if (field.type === 'textarea') {
+        return `<div>${label}<textarea id="${id}" name="${field.name}" rows="3" class="${base}">${esc(field.value || '')}</textarea></div>`;
+    }
+    if (field.type === 'checkbox') {
+        return `<label class="flex items-center gap-3 text-sm font-semibold"><input type="checkbox" name="${field.name}" ${field.value ? 'checked' : ''} class="rounded"> ${esc(field.label || field.name)}</label>`;
+    }
+
+    return `<div>${label}<input id="${id}" name="${field.name}" type="${field.type || 'text'}" value="${esc(field.value ?? '')}" placeholder="${esc(field.placeholder || '')}" ${field.required ? 'required' : ''} class="${base}"></div>`;
+}
+
+let activeAdminModal = null;
+
+function openAdminModal({ title, description = '', fields = [], submitLabel = 'Save', danger = false }) {
+    return new Promise((resolve) => {
+        if (activeAdminModal) activeAdminModal.dismiss();
+
+        const overlay = document.createElement('div');
+        overlay.className = 'fixed inset-0 z-[120] flex items-center justify-center p-4';
+        overlay.innerHTML = `
+          <div class="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" data-modal-close></div>
+          <div class="relative w-full max-w-lg rounded-3xl bg-white p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto animate-scale-in">
+            <div class="flex items-start justify-between gap-4 mb-5">
+              <div>
+                <h3 class="font-display text-xl font-black tracking-tight">${esc(title)}</h3>
+                ${description ? `<p class="text-sm text-ink-500 mt-1">${esc(description)}</p>` : ''}
+              </div>
+              <button type="button" data-modal-close class="p-2 rounded-full hover:bg-ink-100 shrink-0" aria-label="Close">✕</button>
+            </div>
+            <form class="space-y-4">
+              ${fields.map(modalFieldMarkup).join('')}
+              <div class="flex gap-3 pt-2">
+                <button type="button" data-modal-close class="flex-1 rounded-xl ring-1 ring-ink-200 text-sm font-bold py-3 hover:ring-ink-300">Cancel</button>
+                <button type="submit" class="flex-1 rounded-xl ${danger ? 'bg-brand-600 hover:bg-brand-700' : 'bg-ink-950 hover:bg-brand-600'} text-white text-sm font-bold py-3 transition-colors">${esc(submitLabel)}</button>
+              </div>
+            </form>
+          </div>`;
+
+        document.body.appendChild(overlay);
+        const form = overlay.querySelector('form');
+
+        const onKey = (e) => {
+            if (e.key === 'Escape') close(null);
+        };
+        const close = (result) => {
+            document.removeEventListener('keydown', onKey);
+            overlay.remove();
+            if (activeAdminModal && activeAdminModal.overlay === overlay) activeAdminModal = null;
+            resolve(result);
+        };
+        activeAdminModal = { overlay, dismiss: () => close(null) };
+
+        overlay.addEventListener('click', (e) => {
+            if (e.target.closest('[data-modal-close]')) close(null);
+        });
+        document.addEventListener('keydown', onKey);
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const values = {};
+            fields.forEach((field) => {
+                const el = form.elements[field.name];
+                if (!el) return;
+                values[field.name] = field.type === 'checkbox' ? el.checked : el.value;
+            });
+            close(values);
+        });
+        form.querySelector('input, select, textarea')?.focus();
+    });
+}
+
+async function modalText(label, value = '', options = {}) {
+    const result = await openAdminModal({
+        title: options.title || label.replace(/:$/, ''),
+        fields: [{ name: 'value', label, type: options.type || 'text', value, options: options.options, required: options.required }],
+        submitLabel: options.submitLabel || 'Save',
+    });
+
+    return result ? result.value : null;
+}
+
+async function modalConfirm(message, options = {}) {
+    const result = await openAdminModal({
+        title: options.title || 'Please confirm',
+        description: message,
+        fields: [],
+        submitLabel: options.submitLabel || 'Delete',
+        danger: true,
+    });
+
+    return result !== null;
+}
+
+/**
+ * Move an existing inline "add" form into a modal, opened by a button that
+ * takes its place. The form keeps its original submit handlers.
+ */
+function modalizeForm(form, { title, triggerLabel = 'Add' } = {}) {
+    if (!form || form.closest('[data-auto-modal]')) return;
+
+    const modal = document.createElement('div');
+    modal.dataset.autoModal = '';
+    modal.className = 'hidden fixed inset-0 z-[110] flex items-center justify-center p-4';
+    modal.innerHTML = `
+      <div class="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" data-auto-modal-close></div>
+      <div class="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl bg-white p-6 sm:p-8 animate-scale-in">
+        <div class="flex items-center justify-between gap-4 mb-5">
+          <h3 class="font-display text-xl font-black tracking-tight">${esc(title)}</h3>
+          <button type="button" data-auto-modal-close class="p-2 rounded-full hover:bg-ink-100" aria-label="Close">✕</button>
+        </div>
+        <div data-auto-modal-body></div>
+      </div>`;
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'rounded-xl bg-ink-950 text-white text-sm font-bold px-5 py-3 hover:bg-ink-800 transition-colors';
+    trigger.textContent = triggerLabel;
+
+    form.parentNode.insertBefore(trigger, form);
+    modal.querySelector('[data-auto-modal-body]').appendChild(form);
+    document.body.appendChild(modal);
+
+    trigger.addEventListener('click', () => modal.classList.remove('hidden'));
+    modal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-auto-modal-close]')) modal.classList.add('hidden');
+    });
+}
+
+function modalizeInlineForms() {
+    [
+        ['#ad-add-form', 'Add Ad'],
+        ['#attribute-add-form', 'Add Attribute'],
+        ['#blog-cat-add-form', 'Add Blog Category'],
+        ['#blog-tag-add-form', 'Add Blog Tag'],
+        ['#brand-add-form', 'Add Brand'],
+        ['#category-add-form', 'Add Category'],
+        ['#city-add-form', 'Add City'],
+        ['#collection-add-form', 'Add Collection'],
+        ['#country-add-form', 'Add Country'],
+        ['#custom-field-add-form', 'Add Custom Field'],
+        ['#discount-add-form', 'Add Discount'],
+        ['#faq-add-form', 'Add FAQ'],
+        ['#faq-cat-add-form', 'Add FAQ Category'],
+        ['#flash-sale-add-form', 'Add Flash Sale'],
+        ['#label-add-form', 'Add Label'],
+        ['#language-add-form', 'Add Language'],
+        ['#menu-add-form', 'Add Menu'],
+        ['#return-add-form', 'Add Return'],
+        ['#shipment-add-form', 'Add Shipment'],
+        ['#state-add-form', 'Add State'],
+        ['#testimonial-add-form', 'Add Testimonial'],
+        ['#widget-add-form', 'Add Widget'],
+    ].forEach(([selector, title]) => {
+        const form = $(selector);
+        if (form) modalizeForm(form, { title, triggerLabel: '+ ' + title.replace(/^Add /, '') });
+    });
 }
 
 function statusBadge(status) {
@@ -49,41 +223,88 @@ function animateValue(el, to, prefix = '৳') {
 export function initDashboard() {
     const root = $('#admin-dashboard');
     if (!root) return;
-    const chartEl = $('#sales-chart');
+    const salesEl = $('#sales-chart');
+    const statusEl = $('#status-chart');
 
-    if (chartEl) {
-        import('https://esm.sh/echarts@5').then((echarts) => {
-            const chart = echarts.init(chartEl);
-            window.__CHART__ = chart;
-            chart.setOption({
-                grid: { left: 16, right: 16, top: 24, bottom: 8, containLabel: true },
-                tooltip: { trigger: 'axis', valueFormatter: (v) => '৳' + Number(v).toLocaleString('en-US') },
-                xAxis: { type: 'category', data: [], axisLine: { lineStyle: { color: '#e7e5e4' } }, axisLabel: { color: '#a8a29e', fontSize: 11 } },
-                yAxis: { type: 'value', splitLine: { lineStyle: { color: '#f5f4f3' } }, axisLabel: { color: '#a8a29e', fontSize: 11 } },
-                series: [{ type: 'line', data: [], smooth: true, symbol: 'none', lineStyle: { width: 3, color: '#c28b2c' }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(194,139,44,0.22)' }, { offset: 1, color: 'rgba(194,139,44,0)' }] } } }],
+    let chartsReady = Promise.resolve(false);
+    if (salesEl || statusEl) {
+        chartsReady = import('https://esm.sh/echarts@5').then((echarts) => {
+            const salesChart = salesEl ? echarts.init(salesEl) : null;
+            const statusChart = statusEl ? echarts.init(statusEl) : null;
+            window.__SALES_CHART__ = salesChart;
+            window.__STATUS_CHART__ = statusChart;
+            window.addEventListener('resize', () => {
+                salesChart && salesChart.resize();
+                statusChart && statusChart.resize();
             });
-            window.addEventListener('resize', () => chart.resize());
-        }).catch(() => {});
+            return true;
+        }).catch(() => false);
     }
 
     api('/admin/api/dashboard').then((data) => {
         const stats = data.stats || {};
         $('#stat-orders') && ($('#stat-orders').textContent = Number(stats.orders || 0).toLocaleString('en-US'));
         $('#stat-revenue') && animateValue($('#stat-revenue'), Number(stats.revenue || 0), '৳');
+        $('#stat-paid-revenue') && animateValue($('#stat-paid-revenue'), Number(stats.paidRevenue || 0), '৳');
         $('#stat-products') && ($('#stat-products').textContent = Number(stats.products || 0).toLocaleString('en-US'));
         $('#stat-coupons') && ($('#stat-coupons').textContent = Number(stats.coupons || 0).toLocaleString('en-US'));
+        $('#stat-customers') && ($('#stat-customers').textContent = Number(stats.customers || 0).toLocaleString('en-US'));
         $('#stat-lowstock') && ($('#stat-lowstock').textContent = Number(stats.lowStock || 0).toLocaleString('en-US'));
         $('#stat-outofstock') && ($('#stat-outofstock').textContent = Number(stats.outOfStock || 0).toLocaleString('en-US'));
 
-        const orders = data.recentOrders || [];
-        const days = [], sales = [];
-        for (let i = 6; i >= 0; i--) {
-            const d = new Date(); d.setDate(d.getDate() - i);
-            days.push(d.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' }));
-            sales.push(orders.filter((o) => (o.date || '').slice(0, 10) === d.toISOString().slice(0, 10)).reduce((s, o) => s + Number(o.total || 0), 0));
-        }
-        if (window.__CHART__) window.__CHART__.setOption({ xAxis: { data: days }, series: [{ data: sales }] });
+        const byDay = data.salesByDay || [];
+        const days = byDay.map((d) => d.label);
+        const sales = byDay.map((d) => Number(d.revenue || 0));
+        const dayOrders = byDay.map((d) => Number(d.orders || 0));
+        const totalRevenue = sales.reduce((s, v) => s + v, 0);
+        const totalOrders = dayOrders.reduce((s, v) => s + v, 0);
+        const totalEl = $('#chart-revenue-total');
+        if (totalEl) totalEl.textContent = `৳${fmt(totalRevenue)} · ${totalOrders} orders`;
 
+        Promise.resolve(chartsReady).then((ready) => {
+            if (!ready) return;
+
+            if (window.__SALES_CHART__) {
+                window.__SALES_CHART__.setOption({
+                    grid: { left: 16, right: 16, top: 36, bottom: 8, containLabel: true },
+                    tooltip: { trigger: 'axis' },
+                    legend: { top: 0, right: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: '#78716c' } },
+                    xAxis: { type: 'category', data: days, axisLine: { lineStyle: { color: '#e7e5e4' } }, axisLabel: { color: '#a8a29e', fontSize: 11 } },
+                    yAxis: [
+                        { type: 'value', splitLine: { lineStyle: { color: '#f5f4f3' } }, axisLabel: { color: '#a8a29e', fontSize: 11, formatter: (v) => '৳' + Number(v).toLocaleString('en-US') } },
+                        { type: 'value', splitLine: { show: false }, axisLabel: { color: '#a8a29e', fontSize: 11 } },
+                    ],
+                    series: [
+                        {
+                            name: 'Revenue', type: 'line', data: sales, smooth: true, symbol: 'none',
+                            lineStyle: { width: 3, color: '#c28b2c' },
+                            areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(194,139,44,0.22)' }, { offset: 1, color: 'rgba(194,139,44,0)' }] } },
+                        },
+                        {
+                            name: 'Orders', type: 'bar', yAxisIndex: 1, data: dayOrders, barWidth: 10,
+                            itemStyle: { color: 'rgba(17,19,24,0.18)', borderRadius: [4, 4, 0, 0] },
+                        },
+                    ],
+                });
+            }
+
+            if (window.__STATUS_CHART__) {
+                const statuses = Object.entries(data.statusCounts || {}).map(([name, value]) => ({ name, value: Number(value) }));
+                window.__STATUS_CHART__.setOption({
+                    tooltip: { trigger: 'item' },
+                    legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: '#78716c' } },
+                    color: ['#c28b2c', '#111318', '#0a7d47', '#dc2626', '#7c3aed', '#0891b2', '#f59e0b'],
+                    series: [{
+                        type: 'pie', radius: ['48%', '72%'], center: ['50%', '44%'], avoidLabelOverlap: true,
+                        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+                        label: { show: false }, emphasis: { label: { show: true, fontWeight: 'bold' } },
+                        data: statuses.length ? statuses : [{ name: 'No orders', value: 1 }],
+                    }],
+                });
+            }
+        });
+
+        const orders = data.recentOrders || [];
         const recent = $('#admin-recent');
         if (recent) recent.innerHTML = orders.length ? orders.map((o) => `
           <a href="/admin/orders" class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-ink-50 rounded-xl transition-colors">
@@ -127,10 +348,10 @@ export function loadAdminProducts() {
             <td class="py-3 px-4 whitespace-nowrap">${p.rating ? `<span class="text-xs font-bold text-amber-500">★ ${p.rating}</span>` : '<span class="text-xs text-ink-300">—</span>'}</td>
             <td class="py-3 px-4"><button data-toggle-featured="${esc(p.id)}" data-on="${p.featured ? '1' : '0'}" class="rounded-full px-3 py-1.5 text-[11px] font-bold ${p.featured ? 'bg-brand-500 text-white' : 'bg-ink-100 text-ink-600'}">${p.featured ? '★ Featured' : '☆ Not Featured'}</button></td>
             <td class="py-3 px-4 text-right whitespace-nowrap">
-              <a href="/admin/products/edit?id=${encodeURIComponent(p.id)}" class="inline-block rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</a>
+              <button data-edit-product="${esc(p.id)}" class="inline-block rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
               <button data-delete-product="${esc(p.id)}" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
             </td>
-          </tr>`).join('') : `<tr><td colspan="7" class="py-16 text-center text-sm text-ink-400">No products yet. <a href="/admin/products/new" class="text-brand-600 font-bold">Add your first product →</a></td></tr>`;
+          </tr>`).join('') : `<tr><td colspan="7" class="py-16 text-center text-sm text-ink-400">No products yet. <button type="button" data-edit-product="" class="text-brand-600 font-bold">Add your first product →</button></td></tr>`;
     }).catch(() => {});
 }
 
@@ -141,7 +362,7 @@ export function initAdminProducts() {
     table.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-product]');
         if (del) {
-            if (!confirm('Delete this product?')) return;
+            if (!await modalConfirm('Delete this product?')) return;
             try { await api('/admin/api/products/' + del.dataset.deleteProduct, { method: 'DELETE' }); del.closest('tr').remove(); toast('Product deleted'); } catch (err) { toast(err.message, 'err'); }
             return;
         }
@@ -170,7 +391,8 @@ function slugify(str) {
 export function initProductForm() {
     const form = $('#admin-product-form');
     if (!form) return;
-    const id = new URLSearchParams(location.search).get('id');
+    const modal = document.getElementById('product-modal');
+    let id = form.dataset.id || new URLSearchParams(location.search).get('id');
     const nameInput = form.elements['name'];
     const slugInput = form.elements['slug'];
     const skuInput = form.elements['sku'];
@@ -307,9 +529,10 @@ export function initProductForm() {
         };
     }
 
-    if (id) {
-        api('/admin/api/products').then((d) => {
-            const p = (d.products || []).find((x) => x.id === id || x.pid === id);
+    async function loadProduct(productId) {
+        try {
+            const d = await api('/admin/api/products');
+            const p = (d.products || []).find((x) => String(x.id) === String(productId) || String(x.pid) === String(productId));
             if (!p) return toast('Product not found', 'err');
             form.elements['name'].value = p.name;
             form.elements['slug'].value = p.slug; autoSlug = false;
@@ -324,12 +547,48 @@ export function initProductForm() {
             form.elements['sizes'].value = (p.sizes || []).join('\n');
             form.elements['tags'].value = (p.tags || []).join('\n');
             form.elements['sizeGuideImage'].value = p.sizeGuideImage || '';
+            imagesList.innerHTML = '';
             (p.images && p.images.length ? p.images : ['']).forEach((u) => addImageRow(u));
             if (form.elements['featured']) form.elements['featured'].checked = !!p.featured;
             if (form.elements['isNew']) form.elements['isNew'].checked = !!p.isNew;
             if (form.elements['isBestSeller']) form.elements['isBestSeller'].checked = !!p.isBestSeller;
+        } catch (err) {
+            toast(err.message, 'err');
+        }
+    }
+
+    if (id) loadProduct(id);
+
+    if (modal) {
+        const title = $('#product-modal-title');
+        const openModal = (productId = '') => {
+            id = productId;
+            form.dataset.id = productId;
+            form.reset();
+            imagesList.innerHTML = '';
+            addImageRow('');
+            autoSlug = true;
+            autoSku = true;
+            if (title) title.textContent = productId ? 'Edit Product' : 'Add Product';
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            if (productId) loadProduct(productId);
+        };
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        };
+        $('#add-product-btn')?.addEventListener('click', () => openModal());
+        document.addEventListener('click', (e) => {
+            const edit = e.target.closest('[data-edit-product]');
+            if (edit) { e.preventDefault(); openModal(edit.dataset.editProduct); return; }
+            if (e.target.closest('[data-close-product-modal]')) closeModal();
         });
     }
+
+    form.querySelector('[data-close-product-modal]')?.addEventListener('click', () => {
+        if (!modal) window.location.href = '/admin/products';
+    });
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -345,7 +604,13 @@ export function initProductForm() {
                 await api('/admin/api/products', { method: 'POST', body: JSON.stringify(payload) });
             }
             toast('Product saved');
-            setTimeout(() => { window.location.href = '/admin/products'; }, 700);
+            if (modal) {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+                loadAdminProducts();
+            } else {
+                setTimeout(() => { window.location.href = '/admin/products'; }, 700);
+            }
         } catch (err) { toast(err.message, 'err'); if (btn) { btn.disabled = false; btn.textContent = 'Save Product'; } }
     });
 }
@@ -388,11 +653,13 @@ export function initAdminCategories() {
 }
 
 /* ================= COUPONS ================= */
+let adminCoupons = [];
 export function loadAdminCoupons() {
     const wrap = $('#admin-coupon-list');
     if (!wrap) return;
     api('/admin/api/coupons').then((d) => {
         const coupons = d.coupons || [];
+        adminCoupons = coupons;
         wrap.innerHTML = coupons.length ? coupons.map((c) => `
           <div data-row class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl bg-white ring-1 ring-ink-200/60 p-4">
             <div class="flex-1 min-w-0">
@@ -403,7 +670,7 @@ export function loadAdminCoupons() {
               <button data-toggle-switch="/admin/api/coupons/${esc(c.code)}" data-on="${c.active ? '1' : '0'}" class="relative w-11 h-6 rounded-full ${c.active ? 'bg-brand-500' : 'bg-ink-200'} transition-colors" aria-label="Toggle">
                 <span class="toggle-knob absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow ${c.active ? 'translate-x-5' : ''} transition-transform"></span>
               </button>
-              <a href="/admin/coupons/edit?code=${encodeURIComponent(c.code)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</a>
+              <button data-edit-coupon="${esc(c.code)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
               <button data-delete-coupon="${esc(c.code)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
             </div>
           </div>`).join('') : `<p class="text-sm text-ink-400 py-10 text-center">No coupons yet.</p>`;
@@ -412,18 +679,38 @@ export function loadAdminCoupons() {
 
 export function initAdminCoupons() {
     loadAdminCoupons();
-    const form = $('#coupon-add-form');
-    const schema = {
-        code: v.string().required('Code is required').min(3, 'Code must be at least 3 characters').regex(/^[a-z0-9-]+$/i, 'Use only letters, numbers, dashes'),
-        value: v.number().required('Value is required').minValue(1, 'Value must be at least 1'),
+
+    const openCouponModal = async (existing = null) => {
+        const values = await openAdminModal({
+            title: existing ? 'Edit Coupon' : 'Add Coupon',
+            fields: [
+                { name: 'code', label: 'Code', value: existing?.code || '', required: true },
+                { name: 'type', label: 'Type', type: 'select', value: existing?.type || 'percent', options: [{ value: 'percent', label: 'Percent discount (%)' }, { value: 'fixed', label: 'Fixed amount (৳)' }] },
+                { name: 'value', label: 'Value', type: 'number', value: existing?.value ?? '', required: true },
+                { name: 'active', label: 'Active', type: 'checkbox', value: existing ? existing.active !== false : true },
+            ],
+            submitLabel: existing ? 'Save' : 'Create',
+        });
+        if (!values) return;
+
+        const payload = { code: values.code.trim().toUpperCase(), type: values.type, value: Number(values.value), active: values.active };
+        try {
+            if (existing) {
+                await api('/admin/api/coupons/' + existing.code, { method: 'POST', body: JSON.stringify(payload) });
+            } else {
+                await api('/admin/api/coupons', { method: 'POST', body: JSON.stringify(payload) });
+            }
+            toast('Coupon saved');
+            loadAdminCoupons();
+        } catch (err) { toast(err.message, 'err'); }
     };
-    ['input', 'blur'].forEach((ev) => form?.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(form, schema))));
-    form?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const { valid } = validateSchema(form, schema);
-        if (!valid) return;
-        const payload = { code: form.elements.code.value.trim().toUpperCase(), type: form.elements.type.value, value: Number(form.elements.value.value), active: true };
-        try { await api('/admin/api/coupons', { method: 'POST', body: JSON.stringify(payload) }); form.reset(); toast('Coupon created'); loadAdminCoupons(); } catch (err) { toast(err.message, 'err'); }
+
+    $('#add-coupon-btn')?.addEventListener('click', () => openCouponModal());
+    $('#admin-coupon-list')?.addEventListener('click', (e) => {
+        const edit = e.target.closest('[data-edit-coupon]');
+        if (!edit) return;
+        const coupon = adminCoupons.find((c) => c.code === edit.dataset.editCoupon);
+        if (coupon) openCouponModal(coupon);
     });
 }
 
@@ -555,18 +842,24 @@ export function initAdminTrack() {
 }
 
 /* ================= USERS ================= */
+let adminUsersCache = [];
 export function loadAdminUsers() {
     const tbody = $('#admin-users-body');
     if (!tbody) return;
     api('/admin/api/users').then((d) => {
         const users = d.users || [];
+        adminUsersCache = users;
         tbody.innerHTML = users.length ? users.map((u) => `
           <tr data-row class="border-b border-ink-200/60 hover:bg-ink-50/50 transition-colors align-middle">
             <td class="py-3 px-4 text-sm"><p class="font-semibold">${esc(u.name)}</p><p class="text-xs text-ink-400">${esc((u.createdAt || '').slice(0, 10))}</p></td>
             <td class="py-3 px-4 text-sm">${esc(u.email)}</td>
             <td class="py-3 px-4 text-sm font-mono whitespace-nowrap">${esc(u.phone)}</td>
             <td class="py-3 px-4 text-sm max-w-50 truncate">${esc(u.address)}, ${esc(u.city)}</td>
-            <td class="py-3 px-4 text-right"><button data-delete-user="${u.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button></td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button data-edit-user="${u.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
+              <button data-reset-user-password="${u.id}" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Reset Password</button>
+              <button data-delete-user="${u.id}" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
+            </td>
           </tr>`).join('') : `<tr><td colspan="5" class="py-16 text-center text-sm text-ink-400">No customers yet.</td></tr>`;
     }).catch(() => {});
 }
@@ -575,10 +868,47 @@ export function initAdminUsers() {
     loadAdminUsers();
     const table = $('#admin-users-table');
     table?.addEventListener('click', async (e) => {
-        const el = e.target.closest('[data-delete-user]');
-        if (!el) return;
-        if (!confirm('Delete this customer?')) return;
-        try { await api('/admin/api/users/' + el.dataset.deleteUser, { method: 'DELETE' }); el.closest('tr').remove(); toast('Customer deleted'); } catch (err) { toast(err.message, 'err'); }
+        const del = e.target.closest('[data-delete-user]');
+        if (del) {
+            if (!await modalConfirm('Delete this customer? Their account and addresses will be removed.')) return;
+            try { await api('/admin/api/users/' + del.dataset.deleteUser, { method: 'DELETE' }); toast('Customer deleted'); loadAdminUsers(); } catch (err) { toast(err.message, 'err'); }
+            return;
+        }
+
+        const edit = e.target.closest('[data-edit-user]');
+        if (edit) {
+            const user = adminUsersCache.find((x) => String(x.id) === edit.dataset.editUser);
+            if (!user) return;
+            const values = await openAdminModal({
+                title: 'Edit Customer',
+                fields: [
+                    { name: 'name', label: 'Name', value: user.name, required: true },
+                    { name: 'email', label: 'Email', type: 'email', value: user.email, required: true },
+                    { name: 'phone', label: 'Phone', value: user.phone },
+                    { name: 'address', label: 'Address', value: user.address },
+                    { name: 'city', label: 'City', value: user.city },
+                ],
+                submitLabel: 'Save',
+            });
+            if (!values) return;
+            try { await api('/admin/api/users/' + user.id, { method: 'POST', body: JSON.stringify(values) }); toast('Customer updated'); loadAdminUsers(); } catch (err) { toast(err.message, 'err'); }
+            return;
+        }
+
+        const reset = e.target.closest('[data-reset-user-password]');
+        if (reset) {
+            const values = await openAdminModal({
+                title: 'Reset Customer Password',
+                description: 'Set a new password for this customer (e.g. after a support request).',
+                fields: [
+                    { name: 'password', label: 'New password', type: 'password', required: true },
+                    { name: 'password_confirmation', label: 'Confirm password', type: 'password', required: true },
+                ],
+                submitLabel: 'Reset Password',
+            });
+            if (!values) return;
+            try { await api('/admin/api/users/' + reset.dataset.resetUserPassword, { method: 'POST', body: JSON.stringify(values) }); toast('Password reset'); } catch (err) { toast(err.message, 'err'); }
+        }
     });
 }
 
@@ -624,7 +954,7 @@ export function initAdminReviews() {
         }
         const del = e.target.closest('[data-delete-review]');
         if (del) {
-            if (!confirm('Delete this review?')) return;
+            if (!await modalConfirm('Delete this review?')) return;
             try { await api('/admin/api/reviews/' + del.dataset.deleteReview, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -691,18 +1021,20 @@ export function initAdminDeleted() {
         }
         const perm = e.target.closest('[data-perma-delete]');
         if (perm) {
-            if (!confirm('Permanently delete this product? This cannot be undone.')) return;
+            if (!await modalConfirm('Permanently delete this product? This cannot be undone.')) return;
             try { await api('/admin/api/products/' + perm.dataset.permaDelete + '?permanent=1', { method: 'DELETE' }); perm.closest('[data-row]').remove(); toast('Deleted forever'); } catch (err) { toast(err.message, 'err'); }
         }
     });
 }
 
 /* ================= HERO SLIDES ================= */
+let adminHeroSlides = [];
 export function loadAdminHero() {
     const wrap = $('#admin-hero-list');
     if (!wrap) return;
     api('/admin/api/settings').then((d) => {
         const slides = (d.settings && d.settings.heroSlides) || [];
+        adminHeroSlides = slides;
         wrap.innerHTML = slides.length ? slides.map((s, i) => `
           <div data-row class="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl bg-white ring-1 ring-ink-200/60 p-4">
             <img src="${esc(s.image)}" class="w-24 h-16 rounded-xl object-cover bg-ink-100 shrink-0" alt="">
@@ -710,19 +1042,67 @@ export function loadAdminHero() {
               <p class="font-semibold text-sm">${esc(s.title)}</p>
               <p class="text-xs text-ink-400 mt-0.5">${esc(s.eyebrow)} · ${s.active ? 'Active' : 'Inactive'} · order ${s.order}</p>
             </div>
-            <a href="/admin/hero-slides/edit?id=${encodeURIComponent(s.id)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400 shrink-0">Edit</a>
+            <button data-edit-hero="${esc(s.id)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400 shrink-0">Edit</button>
             <button data-delete-hero="${esc(s.id)}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400 shrink-0">Delete</button>
-          </div>`).join('') : `<p class="text-sm text-ink-400 py-12 text-center">No slides. <a href="/admin/hero-slides/new" class="text-brand-600 font-bold">Add one →</a></p>`;
+          </div>`).join('') : `<p class="text-sm text-ink-400 py-12 text-center">No slides yet. Use “Add Slide” to create one.</p>`;
     }).catch(() => {});
 }
 
 export function initAdminHero() {
     loadAdminHero();
     const wrap = $('#admin-hero-list');
+
+    const openHeroModal = async (existing = null) => {
+        const values = await openAdminModal({
+            title: existing ? 'Edit Hero Slide' : 'Add Hero Slide',
+            fields: [
+                { name: 'image', label: 'Image URL', value: existing?.image || '', required: true },
+                { name: 'eyebrow', label: 'Eyebrow', value: existing?.eyebrow || '' },
+                { name: 'title', label: 'Title', value: existing?.title || '', required: true },
+                { name: 'subtitle', label: 'Subtitle', value: existing?.subtitle || '' },
+                { name: 'ctaLabel', label: 'Button text', value: existing?.cta?.label || '' },
+                { name: 'ctaHref', label: 'Button link', value: existing?.cta?.href || '' },
+                { name: 'order', label: 'Order', type: 'number', value: existing?.order ?? 1 },
+                { name: 'active', label: 'Active', type: 'checkbox', value: existing ? existing.active !== false : true },
+            ],
+            submitLabel: existing ? 'Save' : 'Create',
+        });
+        if (!values) return;
+
+        const slide = {
+            id: existing?.id || 'slide-' + Date.now().toString(36),
+            image: values.image.trim(),
+            eyebrow: values.eyebrow.trim(),
+            title: values.title.trim(),
+            subtitle: values.subtitle.trim(),
+            cta: { href: values.ctaHref.trim() || '/products', label: values.ctaLabel.trim() || 'Shop Now' },
+            order: Number(values.order || 1),
+            active: values.active,
+        };
+
+        try {
+            const current = await api('/admin/api/settings');
+            const slides = (current.settings && current.settings.heroSlides) || [];
+            const idx = slides.findIndex((x) => x.id === slide.id);
+            if (idx >= 0) slides[idx] = slide; else slides.push(slide);
+            await api('/admin/api/settings', { method: 'POST', body: JSON.stringify({ heroSlides: slides }) });
+            toast('Slide saved');
+            loadAdminHero();
+        } catch (err) { toast(err.message, 'err'); }
+    };
+
+    $('#add-hero-btn')?.addEventListener('click', () => openHeroModal());
+
     wrap?.addEventListener('click', async (e) => {
+        const edit = e.target.closest('[data-edit-hero]');
+        if (edit) {
+            const slide = adminHeroSlides.find((s) => s.id === edit.dataset.editHero);
+            if (slide) openHeroModal(slide);
+            return;
+        }
         const del = e.target.closest('[data-delete-hero]');
         if (!del) return;
-        if (!confirm('Delete this slide?')) return;
+        if (!await modalConfirm('Delete this slide?')) return;
         try {
             const current = await api('/admin/api/settings');
             const slides = (current.settings && current.settings.heroSlides) || [];
@@ -1072,7 +1452,7 @@ export function initAdminBrands() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-brand]');
-        if (del && confirm('Delete this brand?')) {
+        if (del && await modalConfirm('Delete this brand?')) {
             try { await api('/admin/api/brands/' + del.dataset.deleteBrand, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Brand deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1095,7 +1475,7 @@ export function initAdminBlogPosts() {
     }).catch(() => {});
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-post]');
-        if (del && confirm('Delete this post?')) {
+        if (del && await modalConfirm('Delete this post?')) {
             try { await api('/admin/api/blog/posts/' + del.dataset.deletePost, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Post deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1149,7 +1529,7 @@ export function initAdminBlogCategories() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-cat]');
-        if (del && confirm('Delete this category?')) {
+        if (del && await modalConfirm('Delete this category?')) {
             try { await api('/admin/api/blog/categories/' + del.dataset.deleteCat, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1200,7 +1580,7 @@ export function initAdminFaqs() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-faq]');
-        if (del && confirm('Delete this FAQ?')) {
+        if (del && await modalConfirm('Delete this FAQ?')) {
             try { await api('/admin/api/faqs/' + del.dataset.deleteFaq, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1235,7 +1615,7 @@ export function initAdminTestimonials() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-testimonial]');
-        if (del && confirm('Delete this testimonial?')) {
+        if (del && await modalConfirm('Delete this testimonial?')) {
             try { await api('/admin/api/testimonials/' + del.dataset.deleteTestimonial, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1256,7 +1636,7 @@ export function initAdminNewsletter() {
     }).catch(() => {});
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-sub]');
-        if (del && confirm('Delete this subscriber?')) {
+        if (del && await modalConfirm('Delete this subscriber?')) {
             try { await api('/admin/api/newsletter/' + del.dataset.deleteSub, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1283,7 +1663,7 @@ export function initAdminFlashSales() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-sale]');
-        if (del && confirm('Delete this flash sale?')) {
+        if (del && await modalConfirm('Delete this flash sale?')) {
             try { await api('/admin/api/flash-sales/' + del.dataset.deleteSale, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1310,7 +1690,7 @@ export function initAdminLabels() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-label]');
-        if (del && confirm('Delete this label?')) {
+        if (del && await modalConfirm('Delete this label?')) {
             try { await api('/admin/api/product-labels/' + del.dataset.deleteLabel, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1379,7 +1759,7 @@ export function initAdminInvoices() {
     }).catch(() => {});
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-invoice]');
-        if (del && confirm('Delete this invoice?')) {
+        if (del && await modalConfirm('Delete this invoice?')) {
             try { await api('/admin/api/invoices/' + del.dataset.deleteInvoice, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1415,22 +1795,60 @@ export function initInvoiceForm() {
 }
 
 /* ================= PAGES ================= */
+let adminPages = [];
 export function initAdminPages() {
     const wrap = $('#admin-pages-list');
     if (!wrap) return;
-    api('/admin/api/pages').then((d) => {
-        const pages = d.pages || [];
+
+    const render = (pages) => {
+        adminPages = pages;
         wrap.innerHTML = pages.length ? pages.map((p) => `
           <div data-row class="flex items-center gap-4 rounded-2xl bg-white ring-1 ring-ink-200/60 p-4">
             <div class="flex-1 min-w-0"><p class="font-semibold text-sm">${esc(p.title)}</p><p class="text-xs text-ink-400 font-mono">${esc(p.slug)}</p></div>
             <span class="rounded-full ${p.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'} text-[11px] font-bold px-3 py-1">${esc(p.status)}</span>
-            <a href="/admin/pages/edit?id=${p.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</a>
+            <button data-edit-page="${p.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
             <button data-delete-page="${p.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
           </div>`).join('') : '<p class="text-sm text-ink-400 py-10 text-center">No pages yet.</p>';
-    }).catch(() => {});
+    };
+
+    const load = () => api('/admin/api/pages').then((d) => render(d.pages || [])).catch(() => {});
+    load();
+
+    const openPageModal = async (existing = null) => {
+        const values = await openAdminModal({
+            title: existing ? 'Edit Page' : 'New Page',
+            fields: [
+                { name: 'title', label: 'Title', value: existing?.title || '', required: true },
+                { name: 'slug', label: 'Slug', value: existing?.slug || '' },
+                { name: 'content', label: 'Content (HTML)', type: 'textarea', value: existing?.content || '' },
+                { name: 'metaTitle', label: 'Meta title', value: existing?.metaTitle || '' },
+                { name: 'status', label: 'Status', type: 'select', value: existing?.status || 'published', options: [{ value: 'published', label: 'Published' }, { value: 'draft', label: 'Draft' }] },
+                { name: 'sortOrder', label: 'Sort order', type: 'number', value: existing?.sortOrder ?? 0 },
+            ],
+            submitLabel: existing ? 'Save' : 'Create',
+        });
+        if (!values) return;
+
+        const payload = { title: values.title.trim(), slug: values.slug.trim() || undefined, content: values.content || '', metaTitle: values.metaTitle || null, status: values.status || 'published', sortOrder: Number(values.sortOrder || 0) };
+        try {
+            if (existing) await api('/admin/api/pages/' + existing.id, { method: 'POST', body: JSON.stringify(payload) });
+            else await api('/admin/api/pages', { method: 'POST', body: JSON.stringify(payload) });
+            toast('Page saved');
+            load();
+        } catch (err) { toast(err.message, 'err'); }
+    };
+
+    $('#add-page-btn')?.addEventListener('click', () => openPageModal());
+
     wrap.addEventListener('click', async (e) => {
+        const edit = e.target.closest('[data-edit-page]');
+        if (edit) {
+            const page = adminPages.find((p) => String(p.id) === edit.dataset.editPage);
+            if (page) openPageModal(page);
+            return;
+        }
         const del = e.target.closest('[data-delete-page]');
-        if (del && confirm('Delete this page?')) {
+        if (del && await modalConfirm('Delete this page?')) {
             try { await api('/admin/api/pages/' + del.dataset.deletePage, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1478,7 +1896,7 @@ export function initAdminCountries() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-item]');
-        if (del && confirm('Delete?')) { try { await api('/admin/api/countries/' + del.dataset.deleteItem, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete?')) { try { await api('/admin/api/countries/' + del.dataset.deleteItem, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1500,7 +1918,7 @@ export function initAdminStates() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-item]');
-        if (del && confirm('Delete?')) { try { await api('/admin/api/states/' + del.dataset.deleteItem, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete?')) { try { await api('/admin/api/states/' + del.dataset.deleteItem, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1522,7 +1940,7 @@ export function initAdminCities() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-item]');
-        if (del && confirm('Delete?')) { try { await api('/admin/api/cities/' + del.dataset.deleteItem, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete?')) { try { await api('/admin/api/cities/' + del.dataset.deleteItem, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1552,7 +1970,7 @@ export function initAdminMedia() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-media]');
-        if (del && confirm('Delete this file?')) {
+        if (del && await modalConfirm('Delete this file?')) {
             try { await api('/admin/api/media/' + del.dataset.deleteMedia, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); }
         }
     });
@@ -1587,7 +2005,7 @@ export function initAdminMenus() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-menu]');
-        if (del && confirm('Delete this menu?')) { try { await api('/admin/api/menus/' + del.dataset.deleteMenu, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this menu?')) { try { await api('/admin/api/menus/' + del.dataset.deleteMenu, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
         const delItem = e.target.closest('[data-delete-menu-item]');
         if (delItem) { try { await api('/admin/api/menu-items/' + delItem.dataset.deleteMenuItem, { method: 'DELETE' }); delItem.closest('div').remove(); toast('Item removed'); } catch (err) { toast(err.message, 'err'); } }
     });
@@ -1620,7 +2038,7 @@ export function initAdminAds() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-ad]');
-        if (del && confirm('Delete this ad?')) { try { await api('/admin/api/ads/' + del.dataset.deleteAd, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this ad?')) { try { await api('/admin/api/ads/' + del.dataset.deleteAd, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
     initToggles();
 }
@@ -1645,7 +2063,7 @@ export function initAdminDiscounts() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-discount]');
-        if (del && confirm('Delete this discount?')) { try { await api('/admin/api/discounts/' + del.dataset.deleteDiscount, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this discount?')) { try { await api('/admin/api/discounts/' + del.dataset.deleteDiscount, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
     initToggles();
 }
@@ -1656,13 +2074,23 @@ export function initAdminTransactions() {
     if (!wrap) return;
     api('/admin/api/payment-transactions').then((d) => {
         const items = d.transactions || [];
+        const collected = items.filter((t) => t.status === 'completed').reduce((sum, t) => sum + Number(t.amount || 0), 0);
+        const pending = items.filter((t) => ['pending', 'initiated', 'awaiting_verification'].includes(t.status)).length;
+        $('#txn-stat-total') && ($('#txn-stat-total').textContent = items.length);
+        $('#txn-stat-collected') && ($('#txn-stat-collected').textContent = '৳' + fmt(collected));
+        $('#txn-stat-pending') && ($('#txn-stat-pending').textContent = pending);
         wrap.innerHTML = items.length ? items.map((t) => `
-          <div data-row class="flex items-center gap-4 rounded-2xl bg-white ring-1 ring-ink-200/60 p-4">
-            <div class="flex-1 min-w-0"><p class="font-mono font-bold text-xs">${esc(t.transactionId)}</p><p class="text-xs text-ink-400">${esc(t.paymentMethod)} · ${esc(t.currency)}</p></div>
-            <p class="font-bold text-sm">৳${fmt(t.amount)}</p>
-            ${statusBadge(t.status)}
-          </div>`).join('') : '<p class="text-sm text-ink-400 py-10 text-center">No transactions yet.</p>';
-    }).catch(() => {});
+          <tr class="border-b border-ink-200/60 hover:bg-ink-50/50">
+            <td class="py-3 px-4 font-mono text-xs font-bold">${esc(t.transactionId)}</td>
+            <td class="py-3 px-4 text-xs text-ink-500">${t.orderId ? '#' + esc(t.orderId) : '—'}</td>
+            <td class="py-3 px-4 text-xs uppercase font-bold text-ink-500">${esc(t.paymentMethod || 'manual')}</td>
+            <td class="py-3 px-4 text-sm font-bold">৳${fmt(t.amount)}</td>
+            <td class="py-3 px-4">${statusBadge(t.status)}</td>
+            <td class="py-3 px-4 text-xs text-ink-400">${esc((t.createdAt || '').slice(0, 16).replace('T', ' '))}</td>
+          </tr>`).join('') : '<tr><td colspan="6" class="py-16 text-center text-sm text-ink-400">No transactions yet.</td></tr>';
+    }).catch(() => {
+        wrap.innerHTML = '<tr><td colspan="6" class="py-16 text-center text-sm text-ink-400">Failed to load transactions.</td></tr>';
+    });
 }
 
 /* ================= CUSTOM FIELDS ================= */
@@ -1684,7 +2112,7 @@ export function initAdminCustomFields() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-field]');
-        if (del && confirm('Delete this field?')) { try { await api('/admin/api/custom-fields/' + del.dataset.deleteField, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this field?')) { try { await api('/admin/api/custom-fields/' + del.dataset.deleteField, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1710,7 +2138,7 @@ export function initAdminWidgets() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-widget]');
-        if (del && confirm('Delete this widget?')) { try { await api('/admin/api/widgets/' + del.dataset.deleteWidget, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this widget?')) { try { await api('/admin/api/widgets/' + del.dataset.deleteWidget, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1757,7 +2185,7 @@ export function initAdminAttributes() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-attr]');
-        if (del && confirm('Delete this attribute?')) { try { await api('/admin/api/attributes/' + del.dataset.deleteAttr, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this attribute?')) { try { await api('/admin/api/attributes/' + del.dataset.deleteAttr, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1781,7 +2209,7 @@ export function initAdminCollections() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-collection]');
-        if (del && confirm('Delete this collection?')) { try { await api('/admin/api/collections/' + del.dataset.deleteCollection, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this collection?')) { try { await api('/admin/api/collections/' + del.dataset.deleteCollection, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1805,7 +2233,7 @@ export function initAdminBlogTags() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-tag]');
-        if (del && confirm('Delete this tag?')) { try { await api('/admin/api/blog/tags/' + del.dataset.deleteTag, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this tag?')) { try { await api('/admin/api/blog/tags/' + del.dataset.deleteTag, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
 }
 
@@ -1830,7 +2258,7 @@ export function initAdminLanguages() {
     });
     wrap.addEventListener('click', async (e) => {
         const del = e.target.closest('[data-delete-lang]');
-        if (del && confirm('Delete this language?')) { try { await api('/admin/api/languages/' + del.dataset.deleteLang, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
+        if (del && await modalConfirm('Delete this language?')) { try { await api('/admin/api/languages/' + del.dataset.deleteLang, { method: 'DELETE' }); del.closest('[data-row]').remove(); toast('Deleted'); } catch (err) { toast(err.message, 'err'); } }
     });
     initToggles();
 }
@@ -1893,15 +2321,97 @@ export function initAdminProfile() {
 export function initAdminAdmins() {
     const wrap = $('#admin-admins-list');
     if (!wrap) return;
-    api('/admin/api/admins').then((d) => {
-        const admins = d.admins || [];
-        wrap.innerHTML = admins.length ? admins.map((a) => `
-          <div data-row class="flex items-center gap-4 rounded-2xl bg-white ring-1 ring-ink-200/60 p-4">
-            <span class="w-10 h-10 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-sm font-black">${esc((a.name || '?').slice(0,1).toUpperCase())}</span>
-            <div class="flex-1 min-w-0"><p class="font-semibold text-sm">${esc(a.name)}</p><p class="text-xs text-ink-400">${esc(a.email)}</p></div>
-            <span class="rounded-full bg-ink-100 text-ink-600 text-[11px] font-bold px-3 py-1">${esc(a.role || 'admin')}</span>
+
+    let current = null;
+    let adminsCache = [];
+    const roleOptions = () => [
+        { value: 'admin', label: 'Admin' },
+        { value: 'superadmin', label: 'Superadmin' },
+    ];
+    const isSuper = () => current?.role === 'superadmin';
+
+    async function load() {
+        try {
+            const [me, list] = await Promise.all([api('/admin/api/me'), api('/admin/api/admins')]);
+            current = me.admin || null;
+            adminsCache = list.admins || [];
+            render();
+        } catch (err) {
+            wrap.innerHTML = '<p class="text-sm text-ink-400 py-6">Could not load administrators.</p>';
+        }
+    }
+
+    function render() {
+        wrap.innerHTML = adminsCache.length ? adminsCache.map((a) => `
+          <div class="flex flex-wrap items-center gap-4 rounded-2xl bg-white ring-1 ring-ink-200/60 p-4">
+            <span class="w-10 h-10 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-sm font-black">${esc((a.name || '?').slice(0, 1).toUpperCase())}</span>
+            <div class="flex-1 min-w-0"><p class="font-semibold text-sm">${esc(a.name)}${current && a.id === current.id ? ' <span class="text-[10px] text-ink-400">(you)</span>' : ''}</p><p class="text-xs text-ink-400">${esc(a.email)}</p></div>
+            <span class="rounded-full ${a.role === 'superadmin' ? 'bg-brand-50 text-brand-700' : 'bg-ink-100 text-ink-600'} text-[11px] font-bold px-3 py-1">${esc(a.role || 'admin')}</span>
+            <div class="flex gap-2">
+              <button data-edit-admin="${a.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
+              ${isSuper() && (!current || a.id !== current.id) ? `<button data-delete-admin="${a.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold text-brand-600 hover:ring-brand-400">Delete</button>` : ''}
+            </div>
           </div>`).join('') : '<p class="text-sm text-ink-400 py-10 text-center">No admins found.</p>';
-    }).catch(() => {});
+    }
+
+    async function openCreate() {
+        const values = await openAdminModal({
+            title: 'Add Administrator',
+            fields: [
+                { name: 'name', label: 'Name', required: true },
+                { name: 'email', label: 'Email', type: 'email', required: true },
+                { name: 'password', label: 'Password', type: 'password', required: true },
+                { name: 'role', label: 'Role', type: 'select', options: roleOptions(), value: 'admin' },
+            ],
+            submitLabel: 'Create',
+        });
+        if (!values) return;
+        try {
+            await api('/admin/api/admins', { method: 'POST', body: JSON.stringify(values) });
+            toast('Administrator created');
+            load();
+        } catch (err) { toast(err.message, 'err'); }
+    }
+
+    async function openEdit(admin) {
+        const fields = [
+            { name: 'name', label: 'Name', value: admin.name, required: true },
+            { name: 'email', label: 'Email', type: 'email', value: admin.email, required: true },
+            { name: 'password', label: 'New password (leave blank to keep)', type: 'password' },
+        ];
+        if (isSuper()) {
+            fields.push({ name: 'role', label: 'Role', type: 'select', options: roleOptions(), value: admin.role });
+        }
+        const values = await openAdminModal({ title: 'Edit Administrator', fields, submitLabel: 'Save' });
+        if (!values) return;
+        if (!values.password) delete values.password;
+        try {
+            await api('/admin/api/admins/' + admin.id, { method: 'POST', body: JSON.stringify(values) });
+            toast('Administrator updated');
+            load();
+        } catch (err) { toast(err.message, 'err'); }
+    }
+
+    wrap.addEventListener('click', async (e) => {
+        const edit = e.target.closest('[data-edit-admin]');
+        if (edit) {
+            const admin = adminsCache.find((x) => String(x.id) === edit.dataset.editAdmin);
+            if (admin) openEdit(admin);
+            return;
+        }
+        const del = e.target.closest('[data-delete-admin]');
+        if (del) {
+            if (!await modalConfirm('Delete this administrator? This cannot be undone.')) return;
+            try {
+                await api('/admin/api/admins/' + del.dataset.deleteAdmin, { method: 'DELETE' });
+                toast('Administrator deleted');
+                load();
+            } catch (err) { toast(err.message, 'err'); }
+        }
+    });
+
+    $('#admin-add-admin-btn')?.addEventListener('click', openCreate);
+    load();
 }
 
 /* ================= SYSTEM CACHE/LOGS ================= */
@@ -2048,18 +2558,18 @@ async function loadAdminContactsCustomFields() {
                 </div>
             </div>`;
         window.__addContactCustomField = async () => {
-            const name = prompt('Field name:');
+            const name = await modalText('Field name:');
             if (!name) return;
-            const type = prompt('Field type (text, email, phone, number, textarea):', 'text');
+            const type = await modalText('Field type (text, email, phone, number, textarea):', 'text');
             try { await api('/admin/api/contacts/custom-fields', { method: 'POST', body: JSON.stringify({ name, type: type || 'text' }) }); toast('Field added'); loadAdminContactsCustomFields(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editContactCustomField = async (id) => {
-            const name = prompt('Field name:');
+            const name = await modalText('Field name:');
             if (!name) return;
             try { await api('/admin/api/contacts/custom-fields/' + id, { method: 'POST', body: JSON.stringify({ name }) }); toast('Field updated'); loadAdminContactsCustomFields(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteContactCustomField = async (id) => {
-            if (!confirm('Delete this field?')) return;
+            if (!await modalConfirm('Delete this field?')) return;
             try { await api('/admin/api/contacts/custom-fields/' + id, { method: 'DELETE' }); toast('Field deleted'); loadAdminContactsCustomFields(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2106,17 +2616,17 @@ async function loadAdminSpecGroups() {
                 </div>
             </div>`;
         window.__addSpecGroup = async () => {
-            const name = prompt('Group name:');
+            const name = await modalText('Group name:');
             if (!name) return;
             try { await api('/admin/api/spec-groups', { method: 'POST', body: JSON.stringify({ name }) }); toast('Group added'); loadAdminSpecGroups(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editSpecGroup = async (id) => {
-            const name = prompt('Group name:');
+            const name = await modalText('Group name:');
             if (!name) return;
             try { await api('/admin/api/spec-groups/' + id, { method: 'POST', body: JSON.stringify({ name }) }); toast('Group updated'); loadAdminSpecGroups(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteSpecGroup = async (id) => {
-            if (!confirm('Delete this group?')) return;
+            if (!await modalConfirm('Delete this group?')) return;
             try { await api('/admin/api/spec-groups/' + id, { method: 'DELETE' }); toast('Group deleted'); loadAdminSpecGroups(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2165,20 +2675,20 @@ async function loadAdminSpecAttributes() {
                 </div>
             </div>`;
         window.__addSpecAttribute = async () => {
-            const name = prompt('Attribute name:');
+            const name = await modalText('Attribute name:');
             if (!name) return;
-            const groupId = prompt('Group ID (leave empty for none):');
-            const values = prompt('Values (comma separated):');
+            const groupId = await modalText('Group ID (leave empty for none):');
+            const values = await modalText('Values (comma separated):');
             try { await api('/admin/api/spec-attributes', { method: 'POST', body: JSON.stringify({ name, specGroupId: groupId || null, values: values ? values.split(',').map(s => s.trim()) : [] }) }); toast('Attribute added'); loadAdminSpecAttributes(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editSpecAttribute = async (id) => {
-            const name = prompt('Attribute name:');
+            const name = await modalText('Attribute name:');
             if (!name) return;
-            const values = prompt('Values (comma separated):');
+            const values = await modalText('Values (comma separated):');
             try { await api('/admin/api/spec-attributes/' + id, { method: 'POST', body: JSON.stringify({ name, values: values ? values.split(',').map(s => s.trim()) : [] }) }); toast('Attribute updated'); loadAdminSpecAttributes(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteSpecAttribute = async (id) => {
-            if (!confirm('Delete this attribute?')) return;
+            if (!await modalConfirm('Delete this attribute?')) return;
             try { await api('/admin/api/spec-attributes/' + id, { method: 'DELETE' }); toast('Attribute deleted'); loadAdminSpecAttributes(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2270,20 +2780,20 @@ async function loadAdminProductOptions() {
                 </div>
             </div>`;
         window.__addProductOption = async () => {
-            const name = prompt('Option name (e.g. Color, Size):');
+            const name = await modalText('Option name (e.g. Color, Size):');
             if (!name) return;
-            const type = prompt('Type (select, radio, checkbox, text):', 'select');
-            const values = prompt('Values (comma separated):');
+            const type = await modalText('Type (select, radio, checkbox, text):', 'select');
+            const values = await modalText('Values (comma separated):');
             try { await api('/admin/api/product-options', { method: 'POST', body: JSON.stringify({ name, type: type || 'select', values: values ? values.split(',').map(s => s.trim()) : [] }) }); toast('Option added'); loadAdminProductOptions(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editProductOption = async (id) => {
-            const name = prompt('Option name:');
+            const name = await modalText('Option name:');
             if (!name) return;
-            const values = prompt('Values (comma separated):');
+            const values = await modalText('Values (comma separated):');
             try { await api('/admin/api/product-options/' + id, { method: 'POST', body: JSON.stringify({ name, values: values ? values.split(',').map(s => s.trim()) : [] }) }); toast('Option updated'); loadAdminProductOptions(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteProductOption = async (id) => {
-            if (!confirm('Delete this option?')) return;
+            if (!await modalConfirm('Delete this option?')) return;
             try { await api('/admin/api/product-options/' + id, { method: 'DELETE' }); toast('Option deleted'); loadAdminProductOptions(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2431,7 +2941,7 @@ async function loadAdminProductTags() {
             try { await api('/admin/api/product-tags', { method: 'POST', body: JSON.stringify({ name }) }); toast('Tag added'); loadAdminProductTags(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteProductTag = async (id) => {
-            if (!confirm('Delete this tag?')) return;
+            if (!await modalConfirm('Delete this tag?')) return;
             try { await api('/admin/api/product-tags/' + id, { method: 'DELETE' }); toast('Tag deleted'); loadAdminProductTags(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2558,19 +3068,19 @@ async function loadAdminSteadfasts() {
                 </div>
             </div>`;
         window.__addSteadfast = async () => {
-            const orderId = prompt('Order ID:');
+            const orderId = await modalText('Order ID:');
             if (!orderId) return;
-            const consignmentId = prompt('Consignment ID:');
-            const codAmount = prompt('COD Amount:');
+            const consignmentId = await modalText('Consignment ID:');
+            const codAmount = await modalText('COD Amount:');
             try { await api('/admin/api/steadfasts/store', { method: 'POST', body: JSON.stringify({ order_id: orderId, consignment_id: consignmentId, cod_amount: codAmount || '0' }) }); toast('Shipment added'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editSteadfast = async (id) => {
-            const status = prompt('Status (pending/in_transit/delivered/returned):');
+            const status = await modalText('Status (pending/in_transit/delivered/returned):');
             if (!status) return;
             try { await api('/admin/api/steadfasts/' + id, { method: 'POST', body: JSON.stringify({ status }) }); toast('Shipment updated'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteSteadfast = async (id) => {
-            if (!confirm('Delete this shipment?')) return;
+            if (!await modalConfirm('Delete this shipment?')) return;
             try { await api('/admin/api/steadfasts/' + id, { method: 'DELETE' }); toast('Shipment deleted'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2617,18 +3127,18 @@ async function loadAdminSmsGateways() {
                 </div>
             </div>`;
         window.__addSmsGateway = async () => {
-            const name = prompt('Gateway name:');
+            const name = await modalText('Gateway name:');
             if (!name) return;
-            const provider = prompt('Provider (twilio, nexmo, custom):', 'custom');
+            const provider = await modalText('Provider (twilio, nexmo, custom):', 'custom');
             try { await api('/admin/api/sms-gateways', { method: 'POST', body: JSON.stringify({ name, provider: provider || 'custom' }) }); toast('Gateway added'); loadAdminSmsGateways(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editSmsGateway = async (id) => {
-            const name = prompt('Gateway name:');
+            const name = await modalText('Gateway name:');
             if (!name) return;
             try { await api('/admin/api/sms-gateways/' + id, { method: 'POST', body: JSON.stringify({ name }) }); toast('Gateway updated'); loadAdminSmsGateways(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteSmsGateway = async (id) => {
-            if (!confirm('Delete this gateway?')) return;
+            if (!await modalConfirm('Delete this gateway?')) return;
             try { await api('/admin/api/sms-gateways/' + id, { method: 'DELETE' }); toast('Gateway deleted'); loadAdminSmsGateways(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2713,7 +3223,7 @@ async function loadAdminThemes() {
             try { await api('/admin/api/themes/' + id + '/activate', { method: 'POST' }); toast('Theme activated'); loadAdminThemes(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteTheme = async (id) => {
-            if (!confirm('Delete this theme?')) return;
+            if (!await modalConfirm('Delete this theme?')) return;
             try { await api('/admin/api/themes/' + id, { method: 'DELETE' }); toast('Theme deleted'); loadAdminThemes(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2941,18 +3451,18 @@ async function loadAdminBarcodeTemplates() {
                 </div>
             </div>`;
         window.__addBarcodeTemplate = async () => {
-            const name = prompt('Template name:');
+            const name = await modalText('Template name:');
             if (!name) return;
-            const format = prompt('Format (CODE128, EAN13, CODE39):', 'CODE128');
+            const format = await modalText('Format (CODE128, EAN13, CODE39):', 'CODE128');
             try { await api('/admin/api/barcode-templates', { method: 'POST', body: JSON.stringify({ name, format: format || 'CODE128' }) }); toast('Template added'); loadAdminBarcodeTemplates(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editBarcodeTemplate = async (id) => {
-            const name = prompt('Template name:');
+            const name = await modalText('Template name:');
             if (!name) return;
             try { await api('/admin/api/barcode-templates/' + id, { method: 'POST', body: JSON.stringify({ name }) }); toast('Template updated'); loadAdminBarcodeTemplates(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteBarcodeTemplate = async (id) => {
-            if (!confirm('Delete this template?')) return;
+            if (!await modalConfirm('Delete this template?')) return;
             try { await api('/admin/api/barcode-templates/' + id, { method: 'DELETE' }); toast('Template deleted'); loadAdminBarcodeTemplates(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
@@ -2999,73 +3509,6 @@ export function initAdminQrBarcodeGenerator() {
 }
 
 /* ================= PLUGINS INSTALLED ================= */
-export function initAdminPluginsInstalled() {
-    const container = document.querySelector('[data-init="initAdminPluginsInstalled"]');
-    if (!container) return;
-    container.innerHTML = '<div class="flex items-center justify-center h-64"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>';
-    loadAdminPluginsInstalled();
-}
-
-async function loadAdminPluginsInstalled() {
-    const container = document.querySelector('[data-init="initAdminPluginsInstalled"]');
-    if (!container) return;
-    try {
-        const res = await api('/admin/api/plugins');
-        const plugins = res.data || res.installed || [];
-        container.innerHTML = `
-            <div class="p-6">
-                <h1 class="text-2xl font-bold mb-6">Installed Plugins</h1>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${plugins.length ? plugins.map(p => `
-                    <div class="admin-card ${p.active ? '' : 'opacity-60'}">
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="font-bold text-sm">${esc(p.name)}</h3>
-                            ${p.active ? '<span class="rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold px-3 py-1">Active</span>' : '<span class="rounded-full bg-ink-100 text-ink-500 text-[11px] font-bold px-3 py-1">Inactive</span>'}
-                        </div>
-                        <p class="text-xs text-ink-400 mb-3">${esc(p.description || '')}</p>
-                        <p class="text-[11px] text-ink-300">v${esc(p.version || '1.0')}</p>
-                    </div>`).join('') : '<p class="text-sm text-ink-400 py-12 text-center col-span-full">No plugins installed.</p>'}</div>
-            </div>`;
-    } catch (e) {
-        container.innerHTML = '<div class="text-center py-12 text-gray-500">Failed to load plugins</div>';
-    }
-}
-
-/* ================= PLUGINS NEW ================= */
-export function initAdminPluginsNew() {
-    const container = document.querySelector('[data-init="initAdminPluginsNew"]');
-    if (!container) return;
-    container.innerHTML = '<div class="flex items-center justify-center h-64"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>';
-    loadAdminPluginsNew();
-}
-
-async function loadAdminPluginsNew() {
-    const container = document.querySelector('[data-init="initAdminPluginsNew"]');
-    if (!container) return;
-    try {
-        const res = await api('/admin/api/plugins/available');
-        const plugins = res.data || res.plugins || [];
-        container.innerHTML = `
-            <div class="p-6">
-                <h1 class="text-2xl font-bold mb-6">Available Plugins</h1>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${plugins.length ? plugins.map(p => `
-                    <div class="admin-card">
-                        <h3 class="font-bold text-sm mb-2">${esc(p.name)}</h3>
-                        <p class="text-xs text-ink-400 mb-3">${esc(p.description || '')}</p>
-                        <div class="flex items-center justify-between">
-                            <span class="text-[11px] text-ink-300">v${esc(p.version || '1.0')}</span>
-                            <button onclick="window.__installPlugin && window.__installPlugin('${esc(p.slug || p.id)}')" class="rounded-lg bg-ink-950 text-white px-3 py-1.5 text-xs font-bold hover:bg-ink-800">Install</button>
-                        </div>
-                    </div>`).join('') : '<p class="text-sm text-ink-400 py-12 text-center col-span-full">No plugins available.</p>'}</div>
-            </div>`;
-        window.__installPlugin = async (slug) => {
-            try { await api('/admin/api/plugins/install', { method: 'POST', body: JSON.stringify({ slug }) }); toast('Plugin installed'); loadAdminPluginsNew(); } catch (err) { toast(err.message, 'err'); }
-        };
-    } catch (e) {
-        container.innerHTML = '<div class="text-center py-12 text-gray-500">Failed to load available plugins</div>';
-    }
-}
-
-/* ================= TOOLS DATA SYNC ================= */
 export function initAdminToolsDataSync() {
     const container = document.querySelector('[data-init="initAdminToolsDataSync"]');
     if (!container) return;
@@ -3155,7 +3598,7 @@ async function loadSimpleSliders() {
                 </div>
             </div>`;
         window.__addSimpleSlider = async () => {
-            const name = prompt('Slider name:');
+            const name = await modalText('Slider name:');
             if (!name) return;
             try {
                 const r = await api('/admin/api/settings');
@@ -3177,9 +3620,9 @@ async function loadSimpleSliders() {
                 const s = r.settings || r.data || {};
                 const sliders = s.simple_sliders || [];
                 const slider = sliders[index];
-                const name = prompt('Slider name:', slider.name);
+                const name = await modalText('Slider name:', slider.name);
                 if (name !== null) slider.name = name;
-                const url = prompt('Link URL:', slider.url);
+                const url = await modalText('Link URL:', slider.url);
                 if (url !== null) slider.url = url;
                 sliders[index] = slider;
         await api('/admin/api/settings', {
@@ -3192,7 +3635,7 @@ async function loadSimpleSliders() {
             } catch (e) { toast('Failed to update slider', 'error'); }
         };
         window.__deleteSimpleSlider = async (index) => {
-            if (!confirm('Delete this slider?')) return;
+            if (!await modalConfirm('Delete this slider?')) return;
             try {
                 const r = await api('/admin/api/settings');
                 const s = r.settings || r.data || {};
@@ -3346,53 +3789,97 @@ async function loadAdminPaymentMethods() {
     if (!container) return;
     try {
         const res = await api('/admin/api/payment-methods');
-        const methods = res.data || res.paymentMethods || [];
+        const methods = (res.data && res.data.items) || res.items || [];
         container.innerHTML = `
-            <div class="p-6">
-                <div class="flex items-center justify-between mb-6">
-                    <h1 class="text-2xl font-bold">Payment Methods</h1>
-                    <button onclick="window.__addPaymentMethod && window.__addPaymentMethod()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Payment Method</button>
+            <div>
+                <div class="flex items-center justify-end mb-4">
+                    <button id="add-payment-method-btn" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Payment Method</button>
                 </div>
                 <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
-                            <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Type</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-left py-3 px-4 font-semibold">Sort Order</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
+                            <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Type</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-left py-3 px-4 font-semibold">Config</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
                         </thead>
-                        <tbody>${methods.length ? methods.map(m => `
+                        <tbody>${methods.length ? methods.map((m) => {
+                            const v = m.value || {};
+                            const configKeys = Object.keys(v.config || {}).length;
+                            return `
                             <tr class="border-b border-ink-200/60 hover:bg-ink-50/50">
-                                <td class="py-3 px-4 font-semibold">${esc(m.name)}</td>
-                                <td class="py-3 px-4 text-xs text-ink-400">${esc(m.type || 'manual')}</td>
-                                <td class="py-3 px-4">${m.active ? '<span class="text-emerald-600 font-bold text-xs">Active</span>' : '<span class="text-ink-300 text-xs">Inactive</span>'}</td>
-                                <td class="py-3 px-4 text-xs text-ink-400">${m.sortOrder || 0}</td>
+                                <td class="py-3 px-4 font-semibold">${esc(v.name || m.key)}</td>
+                                <td class="py-3 px-4 text-xs text-ink-400">${esc(v.type || 'manual')}</td>
+                                <td class="py-3 px-4">${v.active ? '<span class="text-emerald-600 font-bold text-xs">Active</span>' : '<span class="text-ink-300 text-xs">Inactive</span>'}</td>
+                                <td class="py-3 px-4 text-xs text-ink-400">${configKeys ? configKeys + ' setting(s)' : '—'}</td>
                                 <td class="py-3 px-4 text-right whitespace-nowrap">
-                                    <button onclick="window.__editPaymentMethod('${esc(m.id)}')" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
-                                    <button onclick="window.__deletePaymentMethod('${esc(m.id)}')" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
+                                    <button data-edit-payment="${m.id}" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
+                                    <button data-delete-payment="${m.id}" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
                                 </td>
-                            </tr>`).join('') : '<tr><td colspan="5" class="py-16 text-center text-sm text-ink-400">No payment methods yet.</td></tr>'}</tbody>
+                            </tr>`;
+                        }).join('') : '<tr><td colspan="5" class="py-16 text-center text-sm text-ink-400">No payment methods yet.</td></tr>'}</tbody>
                     </table>
                 </div>
             </div>`;
-        window.__addPaymentMethod = async () => {
-            const name = prompt('Payment method name:');
-            if (!name) return;
-            const type = prompt('Type (manual, bkash, nagad, rocket, card):', 'manual');
-            try { await api('/admin/api/payment-methods', { method: 'POST', body: JSON.stringify({ name, type: type || 'manual', active: true }) }); toast('Payment method added'); loadAdminPaymentMethods(); } catch (err) { toast(err.message, 'err'); }
+
+        const configHint = (type) => type === 'bkash'
+            ? '{"base_url":"https://tokenized.sandbox.bka.sh/v1.2.0-beta","app_key":"...","app_secret":"...","username":"...","password":"..."}'
+            : type === 'sslcommerz' ? '{"store_id":"...","store_password":"...","sandbox":true}' : '{}';
+
+        const methodForm = async (existing = null) => {
+            const current = existing?.value || {};
+            const values = await openAdminModal({
+                title: existing ? 'Edit Payment Method' : 'Add Payment Method',
+                fields: [
+                    { name: 'name', label: 'Display name', value: current.name || '', required: true },
+                    { name: 'type', label: 'Type', type: 'select', value: current.type || 'manual', options: ['cod', 'qr', 'manual', 'bkash', 'sslcommerz'].map((v) => ({ value: v, label: v })) },
+                    { name: 'active', label: 'Active', type: 'checkbox', value: current.active ?? true },
+                    { name: 'config', label: 'Gateway config (JSON)', type: 'textarea', value: JSON.stringify(current.config || {}), placeholder: configHint(current.type || 'manual') },
+                ],
+                submitLabel: existing ? 'Save' : 'Create',
+            });
+            if (!values) return;
+            let config = {};
+            if ((values.config || '').trim()) {
+                try { config = JSON.parse(values.config); } catch (e) { toast('Invalid JSON config', 'err'); return; }
+            }
+            const body = { name: values.name, type: values.type, active: values.active, config };
+            try {
+                if (existing) {
+                    await api('/admin/api/payment-methods/' + existing.id, { method: 'POST', body: JSON.stringify(body) });
+                } else {
+                    await api('/admin/api/payment-methods', { method: 'POST', body: JSON.stringify(body) });
+                }
+                toast(existing ? 'Payment method updated' : 'Payment method added');
+                loadAdminPaymentMethods();
+            } catch (err) { toast(err.message, 'err'); }
         };
-        window.__editPaymentMethod = async (id) => {
-            const name = prompt('Payment method name:');
-            if (!name) return;
-            try { await api('/admin/api/payment-methods/' + id, { method: 'POST', body: JSON.stringify({ name }) }); toast('Payment method updated'); loadAdminPaymentMethods(); } catch (err) { toast(err.message, 'err'); }
-        };
-        window.__deletePaymentMethod = async (id) => {
-            if (!confirm('Delete this payment method?')) return;
-            try { await api('/admin/api/payment-methods/' + id, { method: 'DELETE' }); toast('Payment method deleted'); loadAdminPaymentMethods(); } catch (err) { toast(err.message, 'err'); }
-        };
+
+        $('#add-payment-method-btn', container).addEventListener('click', () => methodForm());
+        container.querySelector('tbody').addEventListener('click', async (e) => {
+            const edit = e.target.closest('[data-edit-payment]');
+            if (edit) {
+                const method = methods.find((x) => String(x.id) === edit.dataset.editPayment);
+                if (method) methodForm(method);
+                return;
+            }
+            const del = e.target.closest('[data-delete-payment]');
+            if (del) {
+                if (!await modalConfirm('Delete this payment method?')) return;
+                try {
+                    await api('/admin/api/payment-methods/' + del.dataset.deletePayment, { method: 'DELETE' });
+                    toast('Payment method deleted');
+                    loadAdminPaymentMethods();
+                } catch (err) { toast(err.message, 'err'); }
+            }
+        });
     } catch (e) {
         container.innerHTML = '<div class="text-center py-12 text-gray-500">Failed to load payment methods</div>';
     }
 }
 
 /* ================= LAUNCH ================= */
+window.navigateTo = (url) => {
+    window.location.href = url;
+};
+
 export function initAdmin() {
     initDashboard();
     initAdminProducts();
@@ -3473,11 +3960,13 @@ export function initAdmin() {
     initAdminBarcodeGenerator();
     initAdminBarcodeTemplates();
     initAdminQrBarcodeGenerator();
-    initAdminPluginsInstalled();
-    initAdminPluginsNew();
     initAdminToolsDataSync();
+    initAdminSimpleSliders();
     initAdminWhatsappButton();
     initAdminLocationImport();
     initAdminLocationExport();
     initAdminPaymentMethods();
+
+    // Move inline "add" forms into modals (keeps their existing handlers).
+    modalizeInlineForms();
 }

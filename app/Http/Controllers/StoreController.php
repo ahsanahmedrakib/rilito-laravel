@@ -14,43 +14,52 @@ class StoreController
     {
         $query = Product::where('deleted', false);
 
-        if ($request->has('category') && $request->input('category') !== '') {
+        if ($request->filled('category')) {
             $query->where('category', $request->input('category'));
         }
 
-        if ($request->has('q') && $request->input('q') !== '') {
-            $q = strtolower(trim($request->input('q')));
-            $products = $query->get();
-            $tokens = preg_split('/\s+/', $q);
-            $products = $products->filter(function ($p) use ($tokens) {
-                $haystack = strtolower(implode(' ', array_merge(
-                    [$p->name, $p->description],
-                    (array) $p->tags,
-                    [$p->category]
-                )));
+        if ($request->filled('q')) {
+            $tokens = preg_split('/\s+/', strtolower(trim((string) $request->input('q'))));
+            $query->where(function ($q) use ($tokens) {
                 foreach ($tokens as $token) {
-                    if (!str_contains($haystack, $token)) return false;
+                    if ($token === '') {
+                        continue;
+                    }
+                    $like = '%'.$token.'%';
+                    $q->where(function ($inner) use ($like) {
+                        $inner->where('name', 'like', $like)
+                            ->orWhere('description', 'like', $like)
+                            ->orWhere('category', 'like', $like)
+                            ->orWhere('tags', 'like', $like);
+                    });
                 }
-                return true;
-            })->values();
-        } else {
-            $products = $query->get();
+            });
         }
 
+        $perPage = min(max((int) $request->input('per_page', 100), 1), 100);
+        $products = $query->orderBy('id')->paginate($perPage)->withQueryString();
+
         return response()->json([
-            'products' => $products->map(fn ($p) => $p->toProductArray())->values(),
+            'products' => collect($products->items())->map(fn ($p) => $p->toProductArray())->values(),
+            'meta' => [
+                'currentPage' => $products->currentPage(),
+                'lastPage' => $products->lastPage(),
+                'perPage' => $products->perPage(),
+                'total' => $products->total(),
+            ],
         ]);
     }
 
     public function product(string $slug)
     {
         $product = Product::where('slug', $slug)->where('deleted', false)->first();
-        if (!$product) {
+        if (! $product) {
             return response()->json(['error' => 'Not found'], 404);
         }
         $data = $product->toProductArray();
         $data['reviews'] = $product->reviews()->where('status', 'approved')->orderBy('id', 'desc')->get()
             ->map(fn ($r) => $r->toReviewArray())->values()->all();
+
         return response()->json(['product' => $data]);
     }
 
@@ -65,6 +74,7 @@ class StoreController
                 'accent' => $c->accent,
             ];
         });
+
         return response()->json(['categories' => $categories]);
     }
 
@@ -75,8 +85,37 @@ class StoreController
 
     public function coupons()
     {
-        $coupons = Coupon::all()->map(fn ($c) => $c->toCouponArray());
+        $coupons = Coupon::all()
+            ->filter(fn ($c) => $c->isUsable())
+            ->map(fn ($c) => $c->toCouponArray())
+            ->values();
+
         return response()->json(['coupons' => $coupons]);
+    }
+
+    public function validateCoupon(Request $request)
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string'],
+            'subtotal' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $coupon = Coupon::findValid($data['code']);
+        if (! $coupon) {
+            return response()->json(['error' => 'Invalid or expired coupon.'], 422);
+        }
+
+        $subtotal = (float) $data['subtotal'];
+        if ($subtotal < $coupon->min_subtotal) {
+            return response()->json([
+                'error' => "Coupon requires a minimum order of {$coupon->min_subtotal}.",
+            ], 422);
+        }
+
+        return response()->json([
+            'coupon' => $coupon->toCouponArray(),
+            'discount' => $coupon->discountFor($subtotal),
+        ]);
     }
 
     public function share(): array

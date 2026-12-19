@@ -3,15 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Mail\OrderConfirmationMail;
+use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\PaymentTransaction;
 use App\Services\InventoryService;
+use App\Services\PaymentService;
 use App\Services\SiteService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class OrderController
 {
-    public function place(Request $request, InventoryService $inventory)
+    public function place(Request $request, InventoryService $inventory, PaymentService $payments)
     {
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
@@ -30,13 +37,30 @@ class OrderController
             'address' => ['required', 'string'],
             'city' => ['required', 'string'],
             'area' => ['nullable', 'string'],
-            'payment' => ['required', 'in:cod,qr'],
+            'payment' => ['required', Rule::in(PaymentService::types())],
             'transactionId' => ['nullable', 'string'],
+            'couponCode' => ['nullable', 'string'],
         ]);
 
         $subtotal = 0;
         foreach ($data['items'] as $item) {
             $subtotal += ((float) $item['price']) * ((int) $item['qty']);
+        }
+
+        $couponCode = strtoupper(trim((string) ($data['couponCode'] ?? '')));
+        $coupon = null;
+        $discount = 0;
+        if ($couponCode !== '') {
+            $coupon = Coupon::findValid($couponCode);
+            if (! $coupon) {
+                return response()->json(['error' => 'Invalid or expired coupon.'], 422);
+            }
+            if ($subtotal < $coupon->min_subtotal) {
+                return response()->json([
+                    'error' => "Coupon requires a minimum order of {$coupon->min_subtotal}.",
+                ], 422);
+            }
+            $discount = $coupon->discountFor($subtotal);
         }
 
         $inventory->assertStockForItems($data['items']);
@@ -45,41 +69,89 @@ class OrderController
         $shippingFee = (float) ($settings['shippingFee'] ?? 100);
         $freeThreshold = (float) ($settings['freeShippingThreshold'] ?? 2000);
         $shipping = $subtotal >= $freeThreshold ? 0 : $shippingFee;
+        $taxRate = (float) ($settings['taxRate'] ?? 0);
+        $tax = round(max(0, $subtotal - $discount) * $taxRate / 100);
 
-        $discount = 0;
-        if ($request->has('discount')) {
-            $discount = max(0, (int) $request->input('discount', 0));
+        $total = max(0, $subtotal + $shipping + $tax - $discount);
+
+        $customer = Auth::guard('customer')->user();
+
+        $order = DB::transaction(function () use ($data, $coupon, $couponCode, $customer, $inventory, $subtotal, $shipping, $tax, $discount, $total) {
+            $order = Order::create([
+                'customer_id' => $customer?->id,
+                'oid' => Order::generateOrderId(),
+                'items' => $data['items'],
+                'subtotal' => (int) round($subtotal),
+                'shipping' => (int) round($shipping),
+                'tax' => (int) round($tax),
+                'discount' => (int) round($discount),
+                'coupon_code' => $couponCode,
+                'total' => (int) round($total),
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'email' => $data['email'] ?? '',
+                'address' => $data['address'],
+                'city' => $data['city'],
+                'area' => $data['area'] ?? '',
+                'payment' => $data['payment'],
+                'payment_status' => in_array($data['payment'], ['qr', 'manual'], true) ? 'awaiting_verification' : 'pending',
+                'transaction_id' => $data['transactionId'] ?? '',
+                'status' => 'Order Placed',
+                'date' => now()->toISOString(),
+                'tracking' => null,
+            ]);
+
+            $inventory->decrementForOrder($data['items'], $order->oid);
+            $order->update(['stock_deducted' => true]);
+
+            PaymentTransaction::create([
+                'order_id' => $order->id,
+                'transaction_id' => 'TXN-'.$order->oid,
+                'payment_method' => $data['payment'],
+                'amount' => (int) round($total),
+                'currency' => 'BDT',
+                'status' => in_array($data['payment'], ['qr', 'manual'], true) ? 'awaiting_verification' : 'pending',
+                'metadata' => [
+                    'orderId' => $order->oid,
+                    'customerTransactionId' => $data['transactionId'] ?? '',
+                ],
+            ]);
+
+            if ($coupon) {
+                $coupon->increment('used_count');
+            }
+
+            if ($customer) {
+                Cart::where('customer_id', $customer->id)->delete();
+            }
+
+            return $order;
+        });
+
+        if ($order->email !== '') {
+            Mail::to($order->email)->queue(new OrderConfirmationMail($order));
         }
 
-        $total = max(0, $subtotal + $shipping - $discount);
+        $paymentUrl = null;
+        $paymentError = null;
+        $gateway = $payments->gatewayFor($data['payment']);
+        if ($gateway) {
+            if (! $gateway->isConfigured()) {
+                $paymentError = 'Online payment is not configured yet. Your order was placed - please pay on delivery or contact support.';
+            } else {
+                try {
+                    $paymentUrl = $payments->initiate($order, $data['payment'])['redirectUrl'];
+                } catch (\Throwable $e) {
+                    $paymentError = $e->getMessage();
+                }
+            }
+        }
 
-        $order = Order::create([
-            'oid' => Order::generateOrderId(),
-            'items' => $data['items'],
-            'subtotal' => (int) round($subtotal),
-            'shipping' => (int) round($shipping),
-            'discount' => (int) round($discount),
-            'total' => (int) round($total),
-            'name' => $data['name'],
-            'phone' => $data['phone'],
-            'email' => $data['email'] ?? '',
-            'address' => $data['address'],
-            'city' => $data['city'],
-            'area' => $data['area'] ?? '',
-            'payment' => $data['payment'],
-            'transaction_id' => $data['transactionId'] ?? '',
-            'status' => 'Order Placed',
-            'date' => now()->toISOString(),
-            'tracking' => null,
-        ]);
-
-        $inventory->decrementForOrder($data['items'], $order->oid);
-        $order->update(['stock_deducted' => true]);
-
-        Mail::to($order->email)
-            ->queue(new OrderConfirmationMail($order));
-
-        return response()->json(['order' => $order->toOrderArray()], 201);
+        return response()->json([
+            'order' => $order->toOrderArray(),
+            'paymentUrl' => $paymentUrl,
+            'paymentError' => $paymentError,
+        ], 201);
     }
 
     public function lookup(Request $request)

@@ -12,30 +12,39 @@ class InventoryService
      * Decrement stock for an order. Throws an exception if any item exceeds
      * available stock so we never oversell.
      *
-     * @param  array<int, array{productId?: string, qty: int}>  $items
+     * @param  array<int, array{productId?: string, qty: int, size?: string}>  $items
      */
     public function decrementForOrder(array $items, string $orderId): void
     {
         DB::transaction(function () use ($items, $orderId) {
             foreach ($items as $item) {
-                $product = Product::where('pid', $item['productId'] ?? '')
-                    ->orWhere('id', $item['productId'] ?? '')
-                    ->lockForUpdate()
-                    ->first();
+                $product = $this->findProduct($item['productId'] ?? '', true);
 
                 if (! $product) {
                     continue;
                 }
 
                 $qty = max(1, (int) ($item['qty'] ?? 1));
-                $this->assertSufficientStock($product, $qty);
+                $size = trim((string) ($item['size'] ?? ''));
 
-                $product->decrement('stock', $qty);
+                $this->assertSufficientStock($product, $qty);
+                $this->assertSizeStock($product, $size, $qty);
+
+                $before = $product->stock;
+                $product->stock = max(0, $before - $qty);
+
+                $sizeStock = $product->size_stock ?? [];
+                if ($size !== '' && array_key_exists($size, $sizeStock)) {
+                    $sizeStock[$size] = max(0, (int) $sizeStock[$size] - $qty);
+                    $product->size_stock = $sizeStock;
+                }
+                $product->save();
+
                 $this->record(
                     $product,
                     StockMovement::TYPE_SALE,
                     -$qty,
-                    $product->stock + $qty,
+                    $before,
                     'order',
                     $orderId,
                     "Sale for order {$orderId}"
@@ -47,28 +56,36 @@ class InventoryService
     /**
      * Restore stock when an order is cancelled, so inventory is not lost.
      *
-     * @param  array<int, array{productId?: string, qty: int}>  $items
+     * @param  array<int, array{productId?: string, qty: int, size?: string}>  $items
      */
     public function restoreForCancellation(array $items, string $orderId): void
     {
         DB::transaction(function () use ($items, $orderId) {
             foreach ($items as $item) {
-                $product = Product::where('pid', $item['productId'] ?? '')
-                    ->orWhere('id', $item['productId'] ?? '')
-                    ->lockForUpdate()
-                    ->first();
+                $product = $this->findProduct($item['productId'] ?? '', true);
 
                 if (! $product) {
                     continue;
                 }
 
                 $qty = max(1, (int) ($item['qty'] ?? 1));
-                $product->increment('stock', $qty);
+                $size = trim((string) ($item['size'] ?? ''));
+
+                $before = $product->stock;
+                $product->stock = $before + $qty;
+
+                $sizeStock = $product->size_stock ?? [];
+                if ($size !== '' && array_key_exists($size, $sizeStock)) {
+                    $sizeStock[$size] = (int) $sizeStock[$size] + $qty;
+                    $product->size_stock = $sizeStock;
+                }
+                $product->save();
+
                 $this->record(
                     $product,
                     StockMovement::TYPE_CANCELLATION,
                     $qty,
-                    $product->stock - $qty,
+                    $before,
                     'order',
                     $orderId,
                     "Cancellation restock for order {$orderId}"
@@ -104,7 +121,7 @@ class InventoryService
         }
 
         DB::transaction(function () use ($product, $delta, $note) {
-            $product->lockForUpdate();
+            $product = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
             $before = $product->stock;
             $after = max(0, $before + $delta);
             $actualDelta = $after - $before;
@@ -123,22 +140,37 @@ class InventoryService
      * quantity, without mutating anything. Aborts with 409 if any item would
      * oversell. Called before an order is created.
      *
-     * @param  array<int, array{productId?: string, qty: int}>  $items
+     * @param  array<int, array{productId?: string, qty: int, size?: string}>  $items
      */
     public function assertStockForItems(array $items): void
     {
         foreach ($items as $item) {
-            $product = Product::where('pid', $item['productId'] ?? '')
-                ->orWhere('id', $item['productId'] ?? '')
-                ->first();
+            $product = $this->findProduct($item['productId'] ?? '');
 
             if (! $product) {
                 continue;
             }
 
             $qty = max(1, (int) ($item['qty'] ?? 1));
+            $size = trim((string) ($item['size'] ?? ''));
+
             $this->assertSufficientStock($product, $qty);
+            $this->assertSizeStock($product, $size, $qty);
         }
+    }
+
+    private function findProduct(string $identifier, bool $lock = false): ?Product
+    {
+        if ($identifier === '') {
+            return null;
+        }
+
+        $query = Product::where('pid', $identifier)->orWhere('id', $identifier);
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
     }
 
     private function assertSufficientStock(Product $product, int $qty): void
@@ -146,6 +178,21 @@ class InventoryService
         if ($product->stock < $qty) {
             abort(response()->json([
                 'error' => "Insufficient stock for {$product->name}. Only {$product->stock} left.",
+            ], 409));
+        }
+    }
+
+    private function assertSizeStock(Product $product, string $size, int $qty): void
+    {
+        $sizeStock = $product->size_stock ?? [];
+        if ($size === '' || ! array_key_exists($size, $sizeStock)) {
+            return;
+        }
+
+        $available = (int) $sizeStock[$size];
+        if ($available < $qty) {
+            abort(response()->json([
+                'error' => "Insufficient stock for {$product->name} (size {$size}). Only {$available} left.",
             ], 409));
         }
     }

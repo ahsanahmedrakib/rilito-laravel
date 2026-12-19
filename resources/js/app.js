@@ -36,6 +36,31 @@ export function imageWithFallback(imgEl) {
     });
 }
 
+/* ------------------------- loading buttons ------------------------- */
+document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const btn = form.querySelector('button[type="submit"]:not(:disabled), input[type="submit"]:not(:disabled)');
+    if (!btn) return;
+
+    let requestStarted = false;
+    const onStart = () => { requestStarted = true; };
+    const cleanup = () => {
+        document.removeEventListener('rilito:request-start', onStart);
+        document.removeEventListener('rilito:request-done', cleanup);
+        clearTimeout(noRequest);
+        clearTimeout(safety);
+        if (btn.isConnected) btn.disabled = false;
+    };
+
+    document.addEventListener('rilito:request-start', onStart);
+    document.addEventListener('rilito:request-done', cleanup);
+    const noRequest = setTimeout(() => { if (!requestStarted) cleanup(); }, 700);
+    const safety = setTimeout(cleanup, 20000);
+
+    btn.disabled = true;
+}, true);
+
 /* ------------------------- toaster ------------------------- */
 function renderToasts() {
     let box = $('#rilito-toaster');

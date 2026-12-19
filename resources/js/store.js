@@ -59,6 +59,30 @@ window.RilitoStore = (() => {
         return `${product.id}__${size || ''}__${color || ''}`;
     }
 
+    function pushCart() {
+        api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: state.cart }) }).catch(() => {});
+    }
+
+    async function syncCartFromServer() {
+        try {
+            const d = await api('/api/cart');
+            const server = d.items || [];
+            if (!server.length) return;
+            const merged = [...state.cart];
+            server.forEach((s) => {
+                const existing = merged.find((i) => i.key === s.key);
+                if (existing) {
+                    existing.qty = Math.max(existing.qty, s.qty);
+                } else {
+                    merged.push(s);
+                }
+            });
+            state.cart = merged;
+            write(LS.cart, state.cart);
+            emit();
+        } catch (e) {}
+    }
+
     function productById(id) {
         return state.products.find((p) => p.id === id || p.pid === id) || null;
     }
@@ -87,6 +111,7 @@ window.RilitoStore = (() => {
             });
         }
         write(LS.cart, state.cart);
+        pushCart();
         emit();
         toast('Added to cart', `${product.name} · ৳${formatNumber(product.salePrice ?? product.price)}`, 'success');
     }
@@ -97,18 +122,21 @@ window.RilitoStore = (() => {
         const max = 99;
         item.qty = Math.min(Math.max(1, qty), max);
         write(LS.cart, state.cart);
+        pushCart();
         emit();
     }
 
     function removeFromCart(key) {
         state.cart = state.cart.filter((i) => i.key !== key);
         write(LS.cart, state.cart);
+        pushCart();
         emit();
     }
 
     function clearCart() {
         state.cart = [];
         write(LS.cart, state.cart);
+        api('/api/cart', { method: 'DELETE' }).catch(() => {});
         emit();
     }
 
@@ -121,17 +149,42 @@ window.RilitoStore = (() => {
     }
 
     /* ---------------- Wishlist ---------------- */
+    function productIdFor(slug) {
+        const product = state.products.find((p) => p.slug === slug || p.pid === slug || p.id === slug);
+        return product ? (product.pid || product.id) : slug;
+    }
+
     function toggleWishlist(slug) {
         const idx = state.wishlist.indexOf(slug);
+        const productId = productIdFor(slug);
         if (idx >= 0) {
             state.wishlist.splice(idx, 1);
+            api('/api/wishlist/' + encodeURIComponent(productId), { method: 'DELETE' }).catch(() => {});
             toast('Removed from wishlist', '', 'info');
         } else {
             state.wishlist.push(slug);
+            api('/api/wishlist', { method: 'POST', body: JSON.stringify({ productId }) }).catch(() => {});
             toast('Added to wishlist', '', 'success');
         }
         write(LS.wishlist, state.wishlist);
         emit();
+    }
+
+    async function syncWishlistFromServer() {
+        try {
+            const d = await api('/api/wishlist');
+            let changed = false;
+            (d.wishlist || []).forEach((w) => {
+                if (w.productId && !state.wishlist.includes(w.productId)) {
+                    state.wishlist.push(w.productId);
+                    changed = true;
+                }
+            });
+            if (changed) {
+                write(LS.wishlist, state.wishlist);
+                emit();
+            }
+        } catch (e) {}
     }
 
     function inWishlist(slug) {
@@ -161,15 +214,21 @@ window.RilitoStore = (() => {
         if (options.body && !(options.body instanceof FormData)) {
             headers['Content-Type'] = 'application/json';
         }
-        const res = await fetch(path, { ...options, headers });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            const err = new Error(data.error || 'Request failed');
-            err.status = res.status;
-            err.data = data;
-            throw err;
+        document.dispatchEvent(new CustomEvent('rilito:request-start'));
+        try {
+            const res = await fetch(path, { ...options, headers });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                const firstError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                const err = new Error(data.error || firstError || data.message || 'Request failed');
+                err.status = res.status;
+                err.data = data;
+                throw err;
+            }
+            return data;
+        } finally {
+            document.dispatchEvent(new CustomEvent('rilito:request-done'));
         }
-        return data;
     }
 
     function formatNumber(n) {
@@ -205,6 +264,7 @@ window.RilitoStore = (() => {
         cartSubtotal,
         toggleWishlist,
         inWishlist,
+        syncWishlistFromServer,
         addOrder,
         findOrder,
         api,
@@ -218,6 +278,9 @@ window.RilitoStore = (() => {
         setSearchOpen: (v) => { state.searchOpen = v; emit(); },
         setMobileOpen: (v) => { state.mobileOpen = v; emit(); },
     };
+
+    syncWishlistFromServer();
+    syncCartFromServer();
 })();
 
 export const RilitoStore = window.RilitoStore;

@@ -30,11 +30,28 @@
                 <p class="text-xs font-bold uppercase tracking-wider text-brand-600">Out of Stock</p>
                 <p id="stat-outofstock" class="font-display text-3xl font-black mt-2">0</p>
             </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Paid Revenue</p>
+                <p id="stat-paid-revenue" class="font-display text-3xl font-black mt-2">৳0</p>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-5">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink-400">Customers</p>
+                <p id="stat-customers" class="font-display text-3xl font-black mt-2">0</p>
+            </div>
         </div>
 
-        <div class="mt-5 rounded-2xl bg-white ring-1 ring-ink-200/60 p-6">
-            <p class="text-sm font-bold mb-4">Revenue (last 7 days)</p>
-            <div id="sales-chart" class="h-72 w-full"></div>
+        <div class="grid lg:grid-cols-3 gap-5 mt-5">
+            <div class="lg:col-span-2 rounded-2xl bg-white ring-1 ring-ink-200/60 p-6">
+                <div class="flex items-center justify-between">
+                    <p class="text-sm font-bold">Revenue &amp; Orders (last 14 days)</p>
+                    <span id="chart-revenue-total" class="text-xs font-bold text-ink-400"></span>
+                </div>
+                <div id="sales-chart" class="h-72 w-full mt-2"></div>
+            </div>
+            <div class="rounded-2xl bg-white ring-1 ring-ink-200/60 p-6">
+                <p class="text-sm font-bold mb-4">Orders by Status</p>
+                <div id="status-chart" class="h-72 w-full"></div>
+            </div>
         </div>
 
         <div class="grid lg:grid-cols-2 gap-5 mt-5">

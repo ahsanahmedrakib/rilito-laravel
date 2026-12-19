@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use App\Mail\PasswordResetMail;
 use Illuminate\Auth\Authenticatable as AuthenticatableTrait;
+use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
-class Customer extends Model implements Authenticatable
+class Customer extends Model implements Authenticatable, CanResetPasswordContract
 {
     use AuthenticatableTrait;
+    use CanResetPassword;
     use HasFactory;
 
     protected $fillable = [
@@ -41,6 +46,11 @@ class Customer extends Model implements Authenticatable
         return Hash::check($password, $this->password_hash);
     }
 
+    public function sendPasswordResetNotification($token): void
+    {
+        Mail::to($this->email)->queue(new PasswordResetMail($this, $token));
+    }
+
     public function publicUser(): array
     {
         return [
@@ -55,5 +65,20 @@ class Customer extends Model implements Authenticatable
     public function addresses()
     {
         return $this->hasMany(Address::class)->orderBy('is_default', 'desc')->orderBy('id', 'desc');
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class)->latest('id');
+    }
+
+    public function wishlistItems()
+    {
+        return $this->hasMany(Wishlist::class)->latest('id');
+    }
+
+    public function cart()
+    {
+        return $this->hasOne(Cart::class);
     }
 }

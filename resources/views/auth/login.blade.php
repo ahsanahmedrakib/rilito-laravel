@@ -29,7 +29,8 @@
                 <button type="submit" class="w-full rounded-xl bg-ink-950 hover:bg-brand-600 text-white text-sm font-bold py-3.5 transition-colors">Sign In</button>
             </form>
 
-            <p class="text-sm text-ink-500 mt-6 text-center">New to Rilito? <a href="/register" class="text-brand-600 font-bold hover:underline">Create an account</a></p>
+            <p class="text-sm text-ink-500 mt-4 text-center"><a href="/forgot-password" class="text-brand-600 font-bold hover:underline">Forgot password?</a></p>
+            <p class="text-sm text-ink-500 mt-2 text-center">New to Rilito? <a href="/register" class="text-brand-600 font-bold hover:underline">Create an account</a></p>
         </div>
     </section>
 </x-layouts.app>

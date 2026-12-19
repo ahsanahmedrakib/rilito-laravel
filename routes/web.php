@@ -4,11 +4,17 @@ use App\Http\Controllers\AddressController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminPageController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CustomerAccountController;
+use App\Http\Controllers\CustomerOrderController;
+use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\WebController;
+use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 /* ------------------------------------------------------------------ */
@@ -35,6 +41,11 @@ Route::get('/wishlist', [WebController::class, 'wishlist'])->name('wishlist');
 Route::get('/contact', [WebController::class, 'contact'])->name('contact');
 
 /* ------------------------------------------------------------------ */
+/* Payment gateway callbacks */
+/* ------------------------------------------------------------------ */
+Route::match(['get', 'post'], '/payment/{gateway}/callback/{oid}', [PaymentController::class, 'callback'])->name('payment.callback');
+
+/* ------------------------------------------------------------------ */
 /* Customer auth pages */
 /* ------------------------------------------------------------------ */
 Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
@@ -42,6 +53,10 @@ Route::post('/login', [AuthController::class, 'customerLogin']);
 Route::get('/register', [AuthController::class, 'registerForm'])->name('register');
 Route::post('/register', [AuthController::class, 'customerRegister']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/forgot-password', [AuthController::class, 'forgotPasswordForm'])->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'customerForgotPassword'])->middleware('throttle:public-write');
+Route::get('/reset-password/{token}', [AuthController::class, 'resetPasswordForm'])->name('password.reset');
+Route::post('/reset-password', [AuthController::class, 'customerResetPassword'])->middleware('throttle:public-write');
 Route::get('/account', [WebController::class, 'account'])->name('account');
 
 /* ------------------------------------------------------------------ */
@@ -59,10 +74,18 @@ Route::prefix('api')->group(function () {
     Route::get('/categories', [StoreController::class, 'categories']);
     Route::get('/settings', [StoreController::class, 'settings']);
     Route::get('/coupons', [StoreController::class, 'coupons']);
-    Route::post('/orders', [OrderController::class, 'place']);
+    Route::post('/coupons/validate', [StoreController::class, 'validateCoupon'])->middleware('throttle:public-write');
+
+    Route::middleware('throttle:public-write')->group(function () {
+        Route::post('/orders', [OrderController::class, 'place']);
+        Route::post('/orders/{oid}/pay', [PaymentController::class, 'initiate']);
+        Route::post('/contact', [ContactController::class, 'submit']);
+        Route::post('/reviews', [ReviewController::class, 'submit']);
+        Route::post('/newsletter', [NewsletterController::class, 'subscribe']);
+        Route::post('/newsletter/unsubscribe', [NewsletterController::class, 'unsubscribe']);
+    });
+
     Route::get('/orders', [OrderController::class, 'lookup']);
-    Route::post('/contact', [ContactController::class, 'submit']);
-    Route::post('/reviews', [ReviewController::class, 'submit']);
 
     // Customer address book
     Route::get('/addresses', [AddressController::class, 'index']);
@@ -71,9 +94,31 @@ Route::prefix('api')->group(function () {
     Route::delete('/addresses/{id}', [AddressController::class, 'destroy']);
     Route::post('/addresses/{id}/default', [AddressController::class, 'setDefault']);
 
+    // Customer account
+    Route::post('/customer/profile', [CustomerAccountController::class, 'updateProfile']);
+    Route::post('/customer/password', [CustomerAccountController::class, 'updatePassword']);
+
+    // Customer order history, cancellation and returns
+    Route::get('/customer/orders', [CustomerOrderController::class, 'index']);
+    Route::get('/customer/orders/{oid}', [CustomerOrderController::class, 'show']);
+    Route::post('/customer/orders/{oid}/cancel', [CustomerOrderController::class, 'cancel']);
+    Route::post('/customer/orders/{oid}/return', [CustomerOrderController::class, 'requestReturn']);
+
+    // Wishlist
+    Route::get('/wishlist', [WishlistController::class, 'index']);
+    Route::post('/wishlist', [WishlistController::class, 'store']);
+    Route::delete('/wishlist/{productId}', [WishlistController::class, 'destroy']);
+
+    // Persisted cart
+    Route::get('/cart', [CartController::class, 'index']);
+    Route::put('/cart', [CartController::class, 'sync']);
+    Route::delete('/cart', [CartController::class, 'clear']);
+
     // Auth API
-    Route::post('/customer/register', [AuthController::class, 'apiCustomerRegister']);
-    Route::post('/customer/login', [AuthController::class, 'apiCustomerLogin']);
+    Route::post('/customer/register', [AuthController::class, 'apiCustomerRegister'])->middleware('throttle:public-write');
+    Route::post('/customer/login', [AuthController::class, 'apiCustomerLogin'])->middleware('throttle:public-write');
+    Route::post('/customer/forgot-password', [AuthController::class, 'apiForgotPassword'])->middleware('throttle:public-write');
+    Route::post('/customer/reset-password', [AuthController::class, 'apiResetPassword'])->middleware('throttle:public-write');
     Route::get('/auth/me', [AuthController::class, 'apiMe']);
     Route::get('/auth/logout', [AuthController::class, 'apiLogout']);
     Route::post('/auth/refresh', [AuthController::class, 'apiRefresh']);
@@ -85,7 +130,6 @@ Route::prefix('api')->group(function () {
 Route::prefix('admin')->middleware('auth:admin')->group(function () {
     Route::get('/', [AdminPageController::class, 'index'])->name('admin.dashboard');
     Route::get('/products', [AdminPageController::class, 'products']);
-    Route::get('/products/new', [AdminPageController::class, 'productForm']);
     Route::get('/products/edit', [AdminPageController::class, 'productForm']);
     Route::get('/categories', [AdminPageController::class, 'categories']);
     Route::get('/orders', [AdminPageController::class, 'orders']);
@@ -132,6 +176,7 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
     Route::get('/ads', [AdminPageController::class, 'ads']);
     Route::get('/discounts', [AdminPageController::class, 'discounts']);
     Route::get('/payment-transactions', [AdminPageController::class, 'paymentTransactions']);
+    Route::get('/transactions', [AdminPageController::class, 'transactions']);
     Route::get('/custom-fields', [AdminPageController::class, 'customFields']);
     Route::get('/widgets', [AdminPageController::class, 'widgets']);
     Route::get('/reports', [AdminPageController::class, 'reports']);
@@ -167,8 +212,6 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
     Route::get('/barcode-generator', [AdminPageController::class, 'barcodeGenerator']);
     Route::get('/barcode-generator/templates', [AdminPageController::class, 'barcodeTemplates']);
     Route::get('/tools/qr-barcode-generator', [AdminPageController::class, 'qrBarcodeGenerator']);
-    Route::get('/plugins/installed', [AdminPageController::class, 'pluginsInstalled']);
-    Route::get('/plugins/new', [AdminPageController::class, 'pluginsNew']);
     Route::get('/tools/data-synchronize', [AdminPageController::class, 'toolsDataSync']);
     Route::get('/whatsapp-floating-button', [AdminPageController::class, 'whatsappButton']);
     Route::get('/locations/bulk-import', [AdminPageController::class, 'locationImport']);
@@ -461,15 +504,13 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('/admins/profile', [AdminController::class, 'adminProfile']);
         Route::post('/admins/profile', [AdminController::class, 'updateAdminProfile']);
         Route::post('/admins/password', [AdminController::class, 'updateAdminPassword']);
+        Route::post('/admins', [AdminController::class, 'storeAdmin']);
+        Route::post('/admins/{id}', [AdminController::class, 'updateAdmin']);
+        Route::delete('/admins/{id}', [AdminController::class, 'deleteAdmin']);
 
         // System
         Route::post('/system/cache', [AdminController::class, 'clearCache']);
         Route::get('/system/logs', [AdminController::class, 'systemLogs']);
-
-        // Plugins
-        Route::get('/plugins', [AdminController::class, 'plugins']);
-        Route::get('/plugins/available', [AdminController::class, 'pluginsAvailable']);
-        Route::post('/plugins/install', [AdminController::class, 'installPlugin']);
 
         // Tools
         Route::post('/tools/sync', [AdminController::class, 'toolsSync']);

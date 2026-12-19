@@ -12,23 +12,19 @@
     <div class="min-h-screen flex items-center justify-center px-5 py-12">
         <div class="w-full max-w-sm">
             <a href="/" class="flex items-center justify-center gap-2 mb-8">
-                <span class="w-11 h-11 rounded-xl bg-brand-600 text-white font-display font-black text-xl flex items-center justify-center">R</span>
-                <div>
-                    <p class="font-display font-black tracking-tight text-lg leading-none">RILITO</p>
-                    <p class="text-[11px] text-ink-400 mt-0.5">Admin Console</p>
-                </div>
+                <span class="w-12 h-12 rounded-2xl bg-ink-950 text-brand-500 font-display font-black text-xl flex items-center justify-center">R</span>
             </a>
             <form method="POST" action="{{ route('admin.login') }}" class="rounded-3xl bg-white shadow-sm ring-1 ring-ink-200/60 p-7">
                 @csrf
-                <h1 class="font-display text-xl font-bold tracking-tight">Welcome back</h1>
-                <p class="text-sm text-ink-400 mt-1 mb-6">Sign in to manage your store.</p>
+                <h1 class="font-display text-2xl font-extrabold uppercase tracking-tight text-center">Admin Panel</h1>
+                <p class="text-sm text-ink-500 mt-2 mb-6 text-center">Sign in to manage products, orders and coupons.</p>
                 @error('email')
                     <p class="mb-4 rounded-xl bg-brand-50 text-brand-700 text-xs font-semibold px-4 py-3">{{ $message }}</p>
                 @enderror
-                <label class="block text-xs font-bold text-ink-600 mb-1.5" for="email">Email</label>
-                <input id="email" name="email" type="email" required value="{{ old('email') }}" class="w-full mb-4 rounded-xl bg-ink-50 ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500" placeholder="admin@rilito.com">
-                <label class="block text-xs font-bold text-ink-600 mb-1.5" for="password">Password</label>
-                <input id="password" name="password" type="password" required class="w-full mb-6 rounded-xl bg-ink-50 ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500" placeholder="••••••••">
+                <label class="block text-xs font-bold uppercase tracking-wide text-ink-600 mb-1.5" for="email">Email</label>
+                <input id="email" name="email" type="email" required value="{{ old('email') }}" class="w-full mb-4 rounded-xl bg-white ring-1 ring-ink-200 px-4 py-3 text-sm text-ink-900 outline-none focus:ring-2 focus:ring-ink-950 placeholder:text-ink-400" placeholder="admin@rilito.com">
+                <label class="block text-xs font-bold uppercase tracking-wide text-ink-600 mb-1.5" for="password">Password</label>
+                <input id="password" name="password" type="password" required class="w-full mb-6 rounded-xl bg-white ring-1 ring-ink-200 px-4 py-3 text-sm text-ink-900 outline-none focus:ring-2 focus:ring-ink-950 placeholder:text-ink-400" placeholder="••••••••">
                 <button type="submit" class="w-full rounded-xl bg-ink-950 text-white text-sm font-bold py-3.5 hover:bg-ink-800 transition-colors">Sign In</button>
                 <a href="/" class="block text-center text-xs text-ink-400 font-semibold mt-5 hover:text-brand-600">← Back to storefront</a>
             </form>

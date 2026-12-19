@@ -14,6 +14,14 @@
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BD_PHONE_RE = /^01\d{9}$/;
+
+// Accepts 01XXXXXXXXX with optional +880/880 prefix, spaces, dashes or dots.
+function normalizeBdPhone(value) {
+    let digits = String(value).replace(/\D/g, '');
+    if (digits.startsWith('880')) digits = digits.slice(3);
+    if (digits.length === 10 && digits.startsWith('1')) digits = '0' + digits;
+    return digits;
+}
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const URL_RE = /^(https?:\/\/|\/|\.\/|\.\.\/|data:image)/i;
 
@@ -42,8 +50,8 @@ class Rule {
     required(msg) { return this._test((v) => v !== undefined && v !== null && v !== '' && v !== false, msg || `${this.name} is required`); }
     min(n, msg) { return this._test((v) => isEmpty(v) || (typeof v === 'number' ? v >= n : String(v).length >= n), msg || `${this.name} must be at least ${n}`); }
     max(n, msg) { return this._test((v) => isEmpty(v) || (typeof v === 'number' ? v <= n : String(v).length <= n), msg || `${this.name} must be at most ${n}`); }
-    email(msg) { return this._test((v) => isEmpty(v) || EMAIL_RE.test(String(v)), msg || 'Enter a valid email address'); }
-    phoneBD(msg) { return this._test((v) => isEmpty(v) || BD_PHONE_RE.test(String(v).trim()), msg || 'Enter a valid 11-digit Bangladeshi number (01XXXXXXXXX)'); }
+    email(msg) { return this._test((v) => isEmpty(v) || EMAIL_RE.test(String(v).trim()), msg || 'Enter a valid email address'); }
+    phoneBD(msg) { return this._test((v) => isEmpty(v) || BD_PHONE_RE.test(normalizeBdPhone(v)), msg || 'Enter a valid 11-digit Bangladeshi number (01XXXXXXXXX)'); }
     hex(msg) { return this._test((v) => isEmpty(v) || HEX_RE.test(String(v)), msg || 'Use a hex color like #123456'); }
     slug(msg) { return this._test((v) => isEmpty(v) || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(v)), msg || 'Use lowercase letters, numbers and hyphens only'); }
     url(msg) { return this._test((v) => isEmpty(v) || URL_RE.test(String(v).trim()), msg || 'Enter a valid URL'); }
@@ -85,7 +93,7 @@ function setError(input, msg) {
     if (!msg) { input.classList.remove('ring-brand-500', 'ring-2'); }
 }
 
-function runSchema(form, schema, { show = true } = {}) {
+function runSchema(form, schema, { show = true, only = null } = {}) {
     const { values, raw } = collectValues(form);
     const errors = {};
     Object.keys(schema).forEach((key) => {
@@ -97,7 +105,10 @@ function runSchema(form, schema, { show = true } = {}) {
         }
     });
     if (show === false) return { valid: Object.keys(errors).length === 0, errors, values };
-    form.querySelectorAll('[name]').forEach((el) => setError(el, errors[el.name] || ''));
+    form.querySelectorAll('[name]').forEach((el) => {
+        if (only && el.name !== only) return;
+        setError(el, errors[el.name] || '');
+    });
     return { valid: Object.keys(errors).length === 0, errors, values };
 }
 

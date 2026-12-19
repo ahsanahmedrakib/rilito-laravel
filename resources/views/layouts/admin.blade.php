@@ -21,18 +21,18 @@
 <body class="min-h-screen bg-cream text-ink-950 antialiased">
     <div class="flex h-screen overflow-hidden">
         {{-- Sidebar --}}
-        <aside class="hidden lg:flex h-full w-64 shrink-0 flex-col bg-ink-950 text-white" id="admin-sidebar">
-            <div class="flex items-center gap-2.5 px-6 h-16 border-b border-white/10">
+        <aside class="hidden lg:flex h-full w-64 shrink-0 flex-col bg-cream text-ink-950 border-r border-ink-200" id="admin-sidebar">
+            <div class="flex items-center gap-2.5 px-6 h-16 border-b border-ink-200/60">
                 <span class="w-8 h-8 rounded-lg bg-brand-600 text-white font-display font-black flex items-center justify-center">R</span>
                 <div>
-                    <p class="font-display font-black tracking-tight leading-none">RILITO</p>
-                    <p class="text-[10px] text-white/50 mt-0.5">Admin Console</p>
+                    <p class="font-display font-black tracking-tighter leading-none uppercase">Rilito Admin</p>
+                    <p class="text-[10px] text-ink-400 mt-0.5">Admin Console</p>
                 </div>
             </div>
             <nav class="flex-1 overflow-y-auto py-4 px-3 text-sm" id="sidebar-nav">
                 {{-- Dashboard --}}
                 <div class="sidebar-item">
-                    <a href="/admin" class="sidebar-link {{ $seg === '' ? 'bg-brand-600 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                    <a href="/admin" class="sidebar-link {{ $seg === '' ? 'bg-ink-950 text-white' : 'text-ink-700 hover:bg-ink-100 hover:text-ink-950' }}">
                         <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg></span>
                         <span class="sidebar-label">Dashboard</span>
                     </a>
@@ -47,26 +47,26 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/products" class="sidebar-link {{ $isActive('/admin/products') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/products')"><span class="sidebar-label">Products</span></a>
-                        <a href="/admin/categories" class="sidebar-link {{ $isActive('/admin/categories') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/categories')"><span class="sidebar-label">Product Categories</span></a>
-                        <a href="/admin/product-prices" class="sidebar-link {{ $isActive('/admin/product-prices') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/product-prices')"><span class="sidebar-label">Product Prices</span></a>
-                        <a href="/admin/product-inventory" class="sidebar-link {{ $isActive('/admin/product-inventory') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/product-inventory')"><span class="sidebar-label">Product Inventory</span></a>
-                        <a href="/admin/product-tags" class="sidebar-link {{ $isActive('/admin/product-tags') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/product-tags')"><span class="sidebar-label">Product Tags</span></a>
-                        <a href="/admin/product-options" class="sidebar-link {{ $isActive('/admin/product-options') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/product-options')"><span class="sidebar-label">Product Options</span></a>
-                        <a href="/admin/brands" class="sidebar-link {{ $isActive('/admin/brands') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/brands')"><span class="sidebar-label">Brands</span></a>
-                        <a href="/admin/collections" class="sidebar-link {{ $isActive('/admin/collections') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/collections')"><span class="sidebar-label">Collections</span></a>
-                        <a href="/admin/attributes" class="sidebar-link {{ $isActive('/admin/attributes') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/attributes')"><span class="sidebar-label">Attributes</span></a>
-                        <a href="/admin/product-labels" class="sidebar-link {{ $isActive('/admin/product-labels') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/product-labels')"><span class="sidebar-label">Product Labels</span></a>
-                        <a href="/admin/custom-fields" class="sidebar-link {{ $isActive('/admin/custom-fields') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/custom-fields')"><span class="sidebar-label">Custom Fields</span></a>
+                        <a href="/admin/products" class="sidebar-link {{ $isActive('/admin/products') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/products')"><span class="sidebar-label">Products</span></a>
+                        <a href="/admin/categories" class="sidebar-link {{ $isActive('/admin/categories') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/categories')"><span class="sidebar-label">Product Categories</span></a>
+                        <a href="/admin/product-prices" class="sidebar-link {{ $isActive('/admin/product-prices') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/product-prices')"><span class="sidebar-label">Product Prices</span></a>
+                        <a href="/admin/product-inventory" class="sidebar-link {{ $isActive('/admin/product-inventory') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/product-inventory')"><span class="sidebar-label">Product Inventory</span></a>
+                        <a href="/admin/product-tags" class="sidebar-link {{ $isActive('/admin/product-tags') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/product-tags')"><span class="sidebar-label">Product Tags</span></a>
+                        <a href="/admin/product-options" class="sidebar-link {{ $isActive('/admin/product-options') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/product-options')"><span class="sidebar-label">Product Options</span></a>
+                        <a href="/admin/brands" class="sidebar-link {{ $isActive('/admin/brands') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/brands')"><span class="sidebar-label">Brands</span></a>
+                        <a href="/admin/collections" class="sidebar-link {{ $isActive('/admin/collections') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/collections')"><span class="sidebar-label">Collections</span></a>
+                        <a href="/admin/attributes" class="sidebar-link {{ $isActive('/admin/attributes') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/attributes')"><span class="sidebar-label">Attributes</span></a>
+                        <a href="/admin/product-labels" class="sidebar-link {{ $isActive('/admin/product-labels') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/product-labels')"><span class="sidebar-label">Product Labels</span></a>
+                        <a href="/admin/custom-fields" class="sidebar-link {{ $isActive('/admin/custom-fields') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/custom-fields')"><span class="sidebar-label">Custom Fields</span></a>
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/spec-') ? 'open' : '' }}">
                             <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
                                 <span class="sidebar-label">Product Specification</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/spec-groups" class="sidebar-link {{ $isActive('/admin/spec-groups') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/spec-groups')"><span class="sidebar-label">Groups</span></a>
-                                <a href="/admin/spec-attributes" class="sidebar-link {{ $isActive('/admin/spec-attributes') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/spec-attributes')"><span class="sidebar-label">Attributes</span></a>
-                                <a href="/admin/spec-tables" class="sidebar-link {{ $isActive('/admin/spec-tables') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/spec-tables')"><span class="sidebar-label">Tables</span></a>
+                                <a href="/admin/spec-groups" class="sidebar-link {{ $isActive('/admin/spec-groups') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/spec-groups')"><span class="sidebar-label">Groups</span></a>
+                                <a href="/admin/spec-attributes" class="sidebar-link {{ $isActive('/admin/spec-attributes') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/spec-attributes')"><span class="sidebar-label">Attributes</span></a>
+                                <a href="/admin/spec-tables" class="sidebar-link {{ $isActive('/admin/spec-tables') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/spec-tables')"><span class="sidebar-label">Tables</span></a>
                             </div>
                         </div>
                     </div>
@@ -81,12 +81,12 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/orders" class="sidebar-link {{ $isActive('/admin/orders') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/orders')"><span class="sidebar-label">All Orders</span></a>
-                        <a href="/admin/incomplete-orders" class="sidebar-link {{ $isActive('/admin/incomplete-orders') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/incomplete-orders')"><span class="sidebar-label">Incomplete Orders</span></a>
-                        <a href="/admin/orders/track" class="sidebar-link {{ $isActive('/admin/orders/track') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/orders/track')"><span class="sidebar-label">Track Orders</span></a>
-                        <a href="/admin/order-returns" class="sidebar-link {{ $isActive('/admin/order-returns') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/order-returns')"><span class="sidebar-label">Order Returns</span></a>
-                        <a href="/admin/shipments" class="sidebar-link {{ $isActive('/admin/shipments') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/shipments')"><span class="sidebar-label">Shipments</span></a>
-                        <a href="/admin/invoices" class="sidebar-link {{ $isActive('/admin/invoices') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/invoices')"><span class="sidebar-label">Invoices</span></a>
+                        <a href="/admin/orders" class="sidebar-link {{ $isActive('/admin/orders') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/orders')"><span class="sidebar-label">All Orders</span></a>
+                        <a href="/admin/incomplete-orders" class="sidebar-link {{ $isActive('/admin/incomplete-orders') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/incomplete-orders')"><span class="sidebar-label">Incomplete Orders</span></a>
+                        <a href="/admin/orders/track" class="sidebar-link {{ $isActive('/admin/orders/track') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/orders/track')"><span class="sidebar-label">Track Orders</span></a>
+                        <a href="/admin/order-returns" class="sidebar-link {{ $isActive('/admin/order-returns') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/order-returns')"><span class="sidebar-label">Order Returns</span></a>
+                        <a href="/admin/shipments" class="sidebar-link {{ $isActive('/admin/shipments') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/shipments')"><span class="sidebar-label">Shipments</span></a>
+                        <a href="/admin/invoices" class="sidebar-link {{ $isActive('/admin/invoices') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/invoices')"><span class="sidebar-label">Invoices</span></a>
                     </div>
                 </div>
 
@@ -99,8 +99,8 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/users" class="sidebar-link {{ $isActive('/admin/users') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/users')"><span class="sidebar-label">All Customers</span></a>
-                        <a href="/admin/reviews" class="sidebar-link {{ $isActive('/admin/reviews') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/reviews')"><span class="sidebar-label">Reviews</span></a>
+                        <a href="/admin/users" class="sidebar-link {{ $isActive('/admin/users') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/users')"><span class="sidebar-label">All Customers</span></a>
+                        <a href="/admin/reviews" class="sidebar-link {{ $isActive('/admin/reviews') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/reviews')"><span class="sidebar-label">Reviews</span></a>
                     </div>
                 </div>
 
@@ -113,37 +113,37 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/pages" class="sidebar-link {{ $isActive('/admin/pages') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/pages')"><span class="sidebar-label">Pages</span></a>
+                        <a href="/admin/pages" class="sidebar-link {{ $isActive('/admin/pages') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/pages')"><span class="sidebar-label">Pages</span></a>
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/blog') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/blog') ? 'bg-white/10 text-white' : '' }}">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/blog') ? 'bg-ink-100 text-ink-950' : '' }}">
                                 <span class="sidebar-label">Blog</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/blog/posts" class="sidebar-link {{ $isActive('/admin/blog/posts') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/blog/posts')"><span class="sidebar-label">Posts</span></a>
-                                <a href="/admin/blog/categories" class="sidebar-link {{ $isActive('/admin/blog/categories') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/blog/categories')"><span class="sidebar-label">Categories</span></a>
-                                <a href="/admin/blog/tags" class="sidebar-link {{ $isActive('/admin/blog/tags') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/blog/tags')"><span class="sidebar-label">Tags</span></a>
+                                <a href="/admin/blog/posts" class="sidebar-link {{ $isActive('/admin/blog/posts') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/blog/posts')"><span class="sidebar-label">Posts</span></a>
+                                <a href="/admin/blog/categories" class="sidebar-link {{ $isActive('/admin/blog/categories') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/blog/categories')"><span class="sidebar-label">Categories</span></a>
+                                <a href="/admin/blog/tags" class="sidebar-link {{ $isActive('/admin/blog/tags') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/blog/tags')"><span class="sidebar-label">Tags</span></a>
                             </div>
                         </div>
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/faqs') || str_starts_with($path, 'admin/faq-categories') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/faqs') || str_starts_with($path, 'admin/faq-categories') ? 'bg-white/10 text-white' : '' }}">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/faqs') || str_starts_with($path, 'admin/faq-categories') ? 'bg-ink-100 text-ink-950' : '' }}">
                                 <span class="sidebar-label">FAQs</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/faqs" class="sidebar-link {{ $isActive('/admin/faqs') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/faqs')"><span class="sidebar-label">FAQs</span></a>
-                                <a href="/admin/faq-categories" class="sidebar-link {{ $isActive('/admin/faq-categories') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/faq-categories')"><span class="sidebar-label">Categories</span></a>
+                                <a href="/admin/faqs" class="sidebar-link {{ $isActive('/admin/faqs') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/faqs')"><span class="sidebar-label">FAQs</span></a>
+                                <a href="/admin/faq-categories" class="sidebar-link {{ $isActive('/admin/faq-categories') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/faq-categories')"><span class="sidebar-label">Categories</span></a>
                             </div>
                         </div>
-                        <a href="/admin/testimonials" class="sidebar-link {{ $isActive('/admin/testimonials') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/testimonials')"><span class="sidebar-label">Testimonials</span></a>
+                        <a href="/admin/testimonials" class="sidebar-link {{ $isActive('/admin/testimonials') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/testimonials')"><span class="sidebar-label">Testimonials</span></a>
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/contact') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/contact') ? 'bg-white/10 text-white' : '' }}">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/contact') ? 'bg-ink-100 text-ink-950' : '' }}">
                                 <span class="sidebar-label">Contact</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/contact" class="sidebar-link {{ $isActive('/admin/contact') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/contact')"><span class="sidebar-label">Messages</span></a>
-                                <a href="/admin/contacts/custom-fields" class="sidebar-link {{ $isActive('/admin/contacts/custom-fields') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/contacts/custom-fields')"><span class="sidebar-label">Custom Fields</span></a>
+                                <a href="/admin/contact" class="sidebar-link {{ $isActive('/admin/contact') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/contact')"><span class="sidebar-label">Messages</span></a>
+                                <a href="/admin/contacts/custom-fields" class="sidebar-link {{ $isActive('/admin/contacts/custom-fields') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/contacts/custom-fields')"><span class="sidebar-label">Custom Fields</span></a>
                             </div>
                         </div>
                     </div>
@@ -158,15 +158,15 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/hero-slides" class="sidebar-link {{ $isActive('/admin/hero-slides') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/hero-slides')"><span class="sidebar-label">Hero Slides</span></a>
-                        <a href="/admin/marquee" class="sidebar-link {{ $isActive('/admin/marquee') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/marquee')"><span class="sidebar-label">Marquee</span></a>
-                        <a href="/admin/ads" class="sidebar-link {{ $isActive('/admin/ads') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/ads')"><span class="sidebar-label">Ads</span></a>
-                        <a href="/admin/coupons" class="sidebar-link {{ $isActive('/admin/coupons') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/coupons')"><span class="sidebar-label">Coupons</span></a>
-                        <a href="/admin/discounts" class="sidebar-link {{ $isActive('/admin/discounts') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/discounts')"><span class="sidebar-label">Discounts</span></a>
-                        <a href="/admin/flash-sales" class="sidebar-link {{ $isActive('/admin/flash-sales') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/flash-sales')"><span class="sidebar-label">Flash Sales</span></a>
-                        <a href="/admin/newsletter" class="sidebar-link {{ $isActive('/admin/newsletter') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/newsletter')"><span class="sidebar-label">Newsletter</span></a>
-                        <a href="/admin/simple-sliders" class="sidebar-link {{ $isActive('/admin/simple-sliders') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/simple-sliders')"><span class="sidebar-label">Simple Sliders</span></a>
-                        <a href="/admin/whatsapp-floating-button" class="sidebar-link {{ $isActive('/admin/whatsapp-floating-button') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/whatsapp-floating-button')"><span class="sidebar-label">WhatsApp Button</span></a>
+                        <a href="/admin/hero-slides" class="sidebar-link {{ $isActive('/admin/hero-slides') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/hero-slides')"><span class="sidebar-label">Hero Slides</span></a>
+                        <a href="/admin/marquee" class="sidebar-link {{ $isActive('/admin/marquee') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/marquee')"><span class="sidebar-label">Marquee</span></a>
+                        <a href="/admin/ads" class="sidebar-link {{ $isActive('/admin/ads') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/ads')"><span class="sidebar-label">Ads</span></a>
+                        <a href="/admin/coupons" class="sidebar-link {{ $isActive('/admin/coupons') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/coupons')"><span class="sidebar-label">Coupons</span></a>
+                        <a href="/admin/discounts" class="sidebar-link {{ $isActive('/admin/discounts') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/discounts')"><span class="sidebar-label">Discounts</span></a>
+                        <a href="/admin/flash-sales" class="sidebar-link {{ $isActive('/admin/flash-sales') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/flash-sales')"><span class="sidebar-label">Flash Sales</span></a>
+                        <a href="/admin/newsletter" class="sidebar-link {{ $isActive('/admin/newsletter') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/newsletter')"><span class="sidebar-label">Newsletter</span></a>
+                        <a href="/admin/simple-sliders" class="sidebar-link {{ $isActive('/admin/simple-sliders') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/simple-sliders')"><span class="sidebar-label">Simple Sliders</span></a>
+                        <a href="/admin/whatsapp-floating-button" class="sidebar-link {{ $isActive('/admin/whatsapp-floating-button') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/whatsapp-floating-button')"><span class="sidebar-label">WhatsApp Button</span></a>
                     </div>
                 </div>
 
@@ -179,8 +179,8 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/menus" class="sidebar-link {{ $isActive('/admin/menus') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/menus')"><span class="sidebar-label">Menus</span></a>
-                        <a href="/admin/media" class="sidebar-link {{ $isActive('/admin/media') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/media')"><span class="sidebar-label">Media Library</span></a>
+                        <a href="/admin/menus" class="sidebar-link {{ $isActive('/admin/menus') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/menus')"><span class="sidebar-label">Menus</span></a>
+                        <a href="/admin/media" class="sidebar-link {{ $isActive('/admin/media') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/media')"><span class="sidebar-label">Media Library</span></a>
                     </div>
                 </div>
 
@@ -193,11 +193,11 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/countries" class="sidebar-link {{ $isActive('/admin/countries') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/countries')"><span class="sidebar-label">Countries</span></a>
-                        <a href="/admin/states" class="sidebar-link {{ $isActive('/admin/states') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/states')"><span class="sidebar-label">States</span></a>
-                        <a href="/admin/cities" class="sidebar-link {{ $isActive('/admin/cities') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/cities')"><span class="sidebar-label">Cities</span></a>
-                        <a href="/admin/locations/bulk-import" class="sidebar-link {{ $isActive('/admin/locations/bulk-import') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/locations/bulk-import')"><span class="sidebar-label">Bulk Import</span></a>
-                        <a href="/admin/locations/export" class="sidebar-link {{ $isActive('/admin/locations/export') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/locations/export')"><span class="sidebar-label">Export</span></a>
+                        <a href="/admin/countries" class="sidebar-link {{ $isActive('/admin/countries') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/countries')"><span class="sidebar-label">Countries</span></a>
+                        <a href="/admin/states" class="sidebar-link {{ $isActive('/admin/states') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/states')"><span class="sidebar-label">States</span></a>
+                        <a href="/admin/cities" class="sidebar-link {{ $isActive('/admin/cities') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/cities')"><span class="sidebar-label">Cities</span></a>
+                        <a href="/admin/locations/bulk-import" class="sidebar-link {{ $isActive('/admin/locations/bulk-import') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/locations/bulk-import')"><span class="sidebar-label">Bulk Import</span></a>
+                        <a href="/admin/locations/export" class="sidebar-link {{ $isActive('/admin/locations/export') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/locations/export')"><span class="sidebar-label">Export</span></a>
                     </div>
                 </div>
 
@@ -210,9 +210,9 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/transactions" class="sidebar-link {{ $isActive('/admin/transactions') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/transactions')"><span class="sidebar-label">Transactions</span></a>
-                        <a href="/admin/payment-methods" class="sidebar-link {{ $isActive('/admin/payment-methods') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/payment-methods')"><span class="sidebar-label">Payment Methods</span></a>
-                        <a href="/admin/payment-transactions" class="sidebar-link {{ $isActive('/admin/payment-transactions') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/payment-transactions')"><span class="sidebar-label">Payment Logs</span></a>
+                        <a href="/admin/transactions" class="sidebar-link {{ $isActive('/admin/transactions') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/transactions')"><span class="sidebar-label">Transactions</span></a>
+                        <a href="/admin/payment-methods" class="sidebar-link {{ $isActive('/admin/payment-methods') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/payment-methods')"><span class="sidebar-label">Payment Methods</span></a>
+                        <a href="/admin/payment-transactions" class="sidebar-link {{ $isActive('/admin/payment-transactions') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/payment-transactions')"><span class="sidebar-label">Payment Logs</span></a>
                     </div>
                 </div>
 
@@ -224,7 +224,7 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/steadfasts" class="sidebar-link {{ $isActive('/admin/steadfasts') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/steadfasts')"><span class="sidebar-label">Steadfast</span></a>
+                        <a href="/admin/steadfasts" class="sidebar-link {{ $isActive('/admin/steadfasts') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/steadfasts')"><span class="sidebar-label">Steadfast</span></a>
                     </div>
                 </div>
 
@@ -238,21 +238,21 @@
                     </a>
                     <div class="sidebar-submenu">
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/sms') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/sms') ? 'bg-white/10 text-white' : '' }}">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/sms') ? 'bg-ink-100 text-ink-950' : '' }}">
                                 <span class="sidebar-label">SMS</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/sms/gateways" class="sidebar-link {{ $isActive('/admin/sms/gateways') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/sms/gateways')"><span class="sidebar-label">Gateways</span></a>
-                                <a href="/admin/sms/logs" class="sidebar-link {{ $isActive('/admin/sms/logs') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/sms/logs')"><span class="sidebar-label">Logs</span></a>
+                                <a href="/admin/sms/gateways" class="sidebar-link {{ $isActive('/admin/sms/gateways') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/sms/gateways')"><span class="sidebar-label">Gateways</span></a>
+                                <a href="/admin/sms/logs" class="sidebar-link {{ $isActive('/admin/sms/logs') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/sms/logs')"><span class="sidebar-label">Logs</span></a>
                             </div>
                         </div>
-                        <a href="/admin/live-chat" class="sidebar-link {{ $isActive('/admin/live-chat') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/live-chat')"><span class="sidebar-label">Live Chat</span></a>
+                        <a href="/admin/live-chat" class="sidebar-link {{ $isActive('/admin/live-chat') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/live-chat')"><span class="sidebar-label">Live Chat</span></a>
                     </div>
                 </div>
 
                 {{-- System --}}
-                @php $systemOpen = str_starts_with($path, 'admin/reports') || str_starts_with($path, 'admin/settings') || str_starts_with($path, 'admin/theme') || str_starts_with($path, 'admin/languages') || str_starts_with($path, 'admin/admins') || str_starts_with($path, 'admin/deleted') || str_starts_with($path, 'admin/plugins') || str_starts_with($path, 'admin/tools'); @endphp
+                @php $systemOpen = str_starts_with($path, 'admin/reports') || str_starts_with($path, 'admin/settings') || str_starts_with($path, 'admin/theme') || str_starts_with($path, 'admin/languages') || str_starts_with($path, 'admin/admins') || str_starts_with($path, 'admin/deleted') || str_starts_with($path, 'admin/tools'); @endphp
                 <div class="sidebar-item has-sub {{ $systemOpen ? 'open' : '' }}">
                     <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')">
                         <span class="sidebar-icon"><svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></span>
@@ -260,53 +260,47 @@
                         <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                     </a>
                     <div class="sidebar-submenu">
-                        <a href="/admin/reports" class="sidebar-link {{ $isActive('/admin/reports') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/reports')"><span class="sidebar-label">Sales Reports</span></a>
-                        <a href="/admin/settings" class="sidebar-link {{ $isActive('/admin/settings') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/settings')"><span class="sidebar-label">General Settings</span></a>
+                        <a href="/admin/reports" class="sidebar-link {{ $isActive('/admin/reports') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/reports')"><span class="sidebar-label">Sales Reports</span></a>
+                        <a href="/admin/settings" class="sidebar-link {{ $isActive('/admin/settings') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/settings')"><span class="sidebar-label">General Settings</span></a>
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/theme') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/theme') ? 'bg-white/10 text-white' : '' }}">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/theme') ? 'bg-ink-100 text-ink-950' : '' }}">
                                 <span class="sidebar-label">Appearance</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/theme/all" class="sidebar-link {{ $isActive('/admin/theme/all') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/theme/all')"><span class="sidebar-label">Themes</span></a>
-                                <a href="/admin/theme/options" class="sidebar-link {{ $isActive('/admin/theme/options') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/theme/options')"><span class="sidebar-label">Theme Options</span></a>
-                                <a href="/admin/theme/custom-css" class="sidebar-link {{ $isActive('/admin/theme/custom-css') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/theme/custom-css')"><span class="sidebar-label">Custom CSS</span></a>
-                                <a href="/admin/theme/custom-js" class="sidebar-link {{ $isActive('/admin/theme/custom-js') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/theme/custom-js')"><span class="sidebar-label">Custom JS</span></a>
-                                <a href="/admin/theme/custom-html" class="sidebar-link {{ $isActive('/admin/theme/custom-html') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/theme/custom-html')"><span class="sidebar-label">Custom HTML</span></a>
-                                <a href="/admin/theme/robots-txt" class="sidebar-link {{ $isActive('/admin/theme/robots-txt') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/theme/robots-txt')"><span class="sidebar-label">Robots.txt</span></a>
+                                <a href="/admin/theme/all" class="sidebar-link {{ $isActive('/admin/theme/all') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/theme/all')"><span class="sidebar-label">Themes</span></a>
+                                <a href="/admin/theme/options" class="sidebar-link {{ $isActive('/admin/theme/options') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/theme/options')"><span class="sidebar-label">Theme Options</span></a>
+                                <a href="/admin/theme/custom-css" class="sidebar-link {{ $isActive('/admin/theme/custom-css') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/theme/custom-css')"><span class="sidebar-label">Custom CSS</span></a>
+                                <a href="/admin/theme/custom-js" class="sidebar-link {{ $isActive('/admin/theme/custom-js') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/theme/custom-js')"><span class="sidebar-label">Custom JS</span></a>
+                                <a href="/admin/theme/custom-html" class="sidebar-link {{ $isActive('/admin/theme/custom-html') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/theme/custom-html')"><span class="sidebar-label">Custom HTML</span></a>
+                                <a href="/admin/theme/robots-txt" class="sidebar-link {{ $isActive('/admin/theme/robots-txt') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/theme/robots-txt')"><span class="sidebar-label">Robots.txt</span></a>
                             </div>
                         </div>
-                        <a href="/admin/languages" class="sidebar-link {{ $isActive('/admin/languages') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/languages')"><span class="sidebar-label">Languages</span></a>
-                        <a href="/admin/admins" class="sidebar-link {{ $isActive('/admin/admins') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/admins')"><span class="sidebar-label">Administrators</span></a>
-                        <a href="/admin/deleted" class="sidebar-link {{ $isActive('/admin/deleted') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/deleted')"><span class="sidebar-label">Deleted Items</span></a>
-                        <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/plugins') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/plugins') ? 'bg-white/10 text-white' : '' }}">
-                                <span class="sidebar-label">Plugins</span>
-                                <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
-                            </a>
-                            <div class="sidebar-submenu">
-                                <a href="/admin/plugins/installed" class="sidebar-link {{ $isActive('/admin/plugins/installed') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/plugins/installed')"><span class="sidebar-label">Installed</span></a>
-                                <a href="/admin/plugins/new" class="sidebar-link {{ $isActive('/admin/plugins/new') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/plugins/new')"><span class="sidebar-label">New</span></a>
-                            </div>
-                        </div>
+                        <a href="/admin/languages" class="sidebar-link {{ $isActive('/admin/languages') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/languages')"><span class="sidebar-label">Languages</span></a>
+                        <a href="/admin/admins" class="sidebar-link {{ $isActive('/admin/admins') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/admins')"><span class="sidebar-label">Administrators</span></a>
+                        <a href="/admin/deleted" class="sidebar-link {{ $isActive('/admin/deleted') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/deleted')"><span class="sidebar-label">Deleted Items</span></a>
                         <div class="sidebar-item has-sub {{ str_starts_with($path, 'admin/tools') || str_starts_with($path, 'admin/barcode-generator') ? 'open' : '' }}">
-                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/tools') || str_starts_with($path, 'admin/barcode-generator') ? 'bg-white/10 text-white' : '' }}">
+                            <a href="javascript:;" onclick="this.parentElement.classList.toggle('open')" class="{{ str_starts_with($path, 'admin/tools') || str_starts_with($path, 'admin/barcode-generator') ? 'bg-ink-100 text-ink-950' : '' }}">
                                 <span class="sidebar-label">Tools</span>
                                 <span class="sidebar-chevron"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                             </a>
                             <div class="sidebar-submenu">
-                                <a href="/admin/tools/qr-barcode-generator" class="sidebar-link {{ $isActive('/admin/tools/qr-barcode-generator') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/tools/qr-barcode-generator')"><span class="sidebar-label">QR/Barcode Generator</span></a>
-                                <a href="/admin/barcode-generator/templates" class="sidebar-link {{ $isActive('/admin/barcode-generator/templates') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/barcode-generator/templates')"><span class="sidebar-label">Barcode Templates</span></a>
-                                <a href="/admin/tools/data-synchronize" class="sidebar-link {{ $isActive('/admin/tools/data-synchronize') ? 'bg-brand-600 text-white' : '' }}" onclick="navigateTo('/admin/tools/data-synchronize')"><span class="sidebar-label">Data Synchronize</span></a>
+                                <a href="/admin/tools/qr-barcode-generator" class="sidebar-link {{ $isActive('/admin/tools/qr-barcode-generator') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/tools/qr-barcode-generator')"><span class="sidebar-label">QR/Barcode Generator</span></a>
+                                <a href="/admin/barcode-generator/templates" class="sidebar-link {{ $isActive('/admin/barcode-generator/templates') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/barcode-generator/templates')"><span class="sidebar-label">Barcode Templates</span></a>
+                                <a href="/admin/tools/data-synchronize" class="sidebar-link {{ $isActive('/admin/tools/data-synchronize') ? 'bg-ink-950 text-white' : '' }}" onclick="navigateTo('/admin/tools/data-synchronize')"><span class="sidebar-label">Data Synchronize</span></a>
                             </div>
                         </div>
                     </div>
                 </div>
             </nav>
-            <div class="p-4 border-t border-white/10">
-                <a href="{{ route('admin.logout') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/70 hover:bg-white/10 hover:text-white text-sm transition-colors">
+            <div class="p-4 border-t border-ink-200/60">
+                <a href="{{ route('admin.logout') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-600 hover:bg-red-50 text-sm font-bold transition-colors">
                     <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
                     Sign Out
+                </a>
+                <a href="/" target="_blank" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-ink-700 hover:bg-ink-100 text-sm font-bold transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+                    View Store
                 </a>
             </div>
         </aside>
@@ -316,7 +310,7 @@
             <header class="shrink-0 sticky top-0 z-40 bg-cream/85 backdrop-blur-md border-b border-ink-200/60">
                 <div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16">
                     <div class="flex items-center gap-3">
-                        <a href="/" class="lg:hidden w-9 h-9 rounded-lg bg-brand-600 text-white font-display font-black flex items-center justify-center">R</a>
+                        <a href="/" class="lg:hidden w-9 h-9 rounded-lg bg-ink-950 text-white font-display font-black flex items-center justify-center">R</a>
                         <h1 class="font-display text-lg font-black tracking-tight">{{ $pageTitle }}</h1>
                     </div>
                     <div class="flex items-center gap-3">
@@ -325,7 +319,7 @@
                     </div>
                 </div>
             </header>
-            <main class="admin-scroll flex-1 px-4 sm:px-6 lg:px-8 py-8 pb-28 lg:pb-10">
+            <main class="admin-scroll flex-1 px-4 sm:px-6 py-6 pb-28 lg:pb-8">
                 @yield('content')
             </main>
         </div>

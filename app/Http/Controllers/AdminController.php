@@ -55,6 +55,7 @@ use App\Services\InventoryService;
 use App\Services\SiteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -455,7 +456,7 @@ class AdminController
             'phone' => ['nullable', 'regex:/^01\d{9}$/'],
             'address' => ['nullable', 'string'],
             'city' => ['nullable', 'string'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
         if (isset($data['name'])) {
             $user->name = $data['name'];
@@ -644,6 +645,8 @@ class AdminController
         $revenue = (int) Order::where('status', '!=', 'Cancelled')->sum('total');
         $products = Product::where('deleted', false)->count();
         $coupons = Coupon::where('active', true)->count();
+        $paidRevenue = (int) Order::where('payment_status', 'paid')->sum('total');
+        $customers = Customer::count();
 
         $lowStock = Product::where('deleted', false)->where('stock', '>', 0)->whereColumn('stock', '<=', 'low_stock_threshold')->count();
         $outOfStock = Product::where('deleted', false)->where('stock', '<=', 0)->count();
@@ -659,13 +662,52 @@ class AdminController
         $statusCounts = Order::select('status', DB::raw('count(*) as total'))
             ->groupBy('status')->pluck('total', 'status');
 
+        $paymentBreakdown = Order::select('payment', DB::raw('count(*) as total'))
+            ->groupBy('payment')->pluck('total', 'payment');
+
+        $salesByDay = $this->salesByDay(14);
+
         return response()->json([
-            'stats' => compact('orders', 'revenue', 'products', 'coupons', 'lowStock', 'outOfStock'),
+            'stats' => compact('orders', 'revenue', 'paidRevenue', 'products', 'coupons', 'customers', 'lowStock', 'outOfStock'),
             'recentOrders' => $recentOrders,
             'stockAlerts' => $stockAlerts,
             'topSelling' => $topSelling,
             'statusCounts' => $statusCounts,
+            'paymentBreakdown' => $paymentBreakdown,
+            'salesByDay' => $salesByDay,
         ]);
+    }
+
+    /**
+     * Daily order and revenue totals for the last N days.
+     *
+     * @return array<int, array{date: string, label: string, orders: int, revenue: int}>
+     */
+    private function salesByDay(int $days = 14): array
+    {
+        $start = now()->subDays($days - 1)->startOfDay();
+
+        $buckets = [];
+        for ($i = 0; $i < $days; $i++) {
+            $day = $start->copy()->addDays($i);
+            $buckets[$day->toDateString()] = [
+                'date' => $day->toDateString(),
+                'label' => $day->format('M j'),
+                'orders' => 0,
+                'revenue' => 0,
+            ];
+        }
+
+        Order::where('status', '!=', 'Cancelled')->get(['date', 'total'])->each(function ($order) use (&$buckets) {
+            $day = substr((string) $order->date, 0, 10);
+            if (! isset($buckets[$day])) {
+                return;
+            }
+            $buckets[$day]['orders']++;
+            $buckets[$day]['revenue'] += (int) $order->total;
+        });
+
+        return array_values($buckets);
     }
 
     private function topSellingProducts(int $limit = 5): array
@@ -982,7 +1024,11 @@ class AdminController
     public function blogCategories()
     {
         $cats = BlogCategory::orderBy('id')->get()->map(fn ($c) => [
-            'id' => $c->id, 'name' => $c->name, 'slug' => $c->slug, 'description' => $c->description, 'image' => $c->image,
+            'id' => $c->id,
+            'name' => $c->name,
+            'slug' => $c->slug,
+            'description' => $c->description,
+            'image' => $c->image,
             'postCount' => BlogPost::where('category_id', $c->id)->count(),
         ]);
 
@@ -1034,7 +1080,9 @@ class AdminController
     public function blogTags()
     {
         $tags = BlogTag::orderBy('name')->get()->map(fn ($t) => [
-            'id' => $t->id, 'name' => $t->name, 'slug' => $t->slug,
+            'id' => $t->id,
+            'name' => $t->name,
+            'slug' => $t->slug,
             'postCount' => BlogPost::whereRaw('FIND_IN_SET(?, tags)', [$t->name])->count(),
         ]);
 
@@ -1068,7 +1116,11 @@ class AdminController
     public function faqCategories()
     {
         $cats = FaqCategory::orderBy('sort_order')->orderBy('id')->get()->map(fn ($c) => [
-            'id' => $c->id, 'name' => $c->name, 'slug' => $c->slug, 'sortOrder' => $c->sort_order, 'active' => $c->active,
+            'id' => $c->id,
+            'name' => $c->name,
+            'slug' => $c->slug,
+            'sortOrder' => $c->sort_order,
+            'active' => $c->active,
             'faqCount' => Faq::where('category_id', $c->id)->count(),
         ]);
 
@@ -1130,9 +1182,13 @@ class AdminController
     public function faqs()
     {
         $faqs = Faq::with('category')->orderBy('sort_order')->orderBy('id', 'desc')->get()->map(fn ($f) => [
-            'id' => $f->id, 'question' => $f->question, 'answer' => $f->answer,
-            'categoryId' => $f->category_id, 'categoryName' => $f->category?->name ?? '',
-            'sortOrder' => $f->sort_order, 'active' => $f->active,
+            'id' => $f->id,
+            'question' => $f->question,
+            'answer' => $f->answer,
+            'categoryId' => $f->category_id,
+            'categoryName' => $f->category?->name ?? '',
+            'sortOrder' => $f->sort_order,
+            'active' => $f->active,
         ]);
 
         return response()->json(['faqs' => $faqs]);
@@ -1200,8 +1256,14 @@ class AdminController
     public function testimonials()
     {
         $items = Testimonial::orderBy('sort_order')->orderBy('id', 'desc')->get()->map(fn ($t) => [
-            'id' => $t->id, 'name' => $t->name, 'title' => $t->title, 'avatar' => $t->avatar,
-            'content' => $t->content, 'rating' => $t->rating, 'active' => $t->active, 'sortOrder' => $t->sort_order,
+            'id' => $t->id,
+            'name' => $t->name,
+            'title' => $t->title,
+            'avatar' => $t->avatar,
+            'content' => $t->content,
+            'rating' => $t->rating,
+            'active' => $t->active,
+            'sortOrder' => $t->sort_order,
         ]);
 
         return response()->json(['testimonials' => $items]);
@@ -1269,8 +1331,11 @@ class AdminController
     public function newsletterSubscribers()
     {
         $subs = NewsletterSubscriber::orderBy('id', 'desc')->get()->map(fn ($s) => [
-            'id' => $s->id, 'email' => $s->email, 'name' => $s->name,
-            'active' => $s->active, 'subscribedAt' => $s->subscribed_at?->toISOString(),
+            'id' => $s->id,
+            'email' => $s->email,
+            'name' => $s->name,
+            'active' => $s->active,
+            'subscribedAt' => $s->subscribed_at?->toISOString(),
         ]);
 
         return response()->json(['subscribers' => $subs]);
@@ -1291,9 +1356,13 @@ class AdminController
     public function flashSales()
     {
         $sales = FlashSale::orderBy('id', 'desc')->get()->map(fn ($s) => [
-            'id' => $s->id, 'name' => $s->name, 'type' => $s->type,
-            'startDate' => $s->start_date?->toISOString(), 'endDate' => $s->end_date?->toISOString(),
-            'active' => $s->active, 'productCount' => $s->products()->count(),
+            'id' => $s->id,
+            'name' => $s->name,
+            'type' => $s->type,
+            'startDate' => $s->start_date?->toISOString(),
+            'endDate' => $s->end_date?->toISOString(),
+            'active' => $s->active,
+            'productCount' => $s->products()->count(),
         ]);
 
         return response()->json(['flashSales' => $sales]);
@@ -1323,7 +1392,8 @@ class AdminController
                 if ($product) {
                     $sale->products()->attach($product->id, [
                         'flash_sale_price' => $data['productPrices'][$i] ?? $product->price,
-                        'quantity' => 0, 'sold' => 0,
+                        'quantity' => 0,
+                        'sold' => 0,
                     ]);
                 }
             }
@@ -1376,8 +1446,13 @@ class AdminController
     public function productLabels()
     {
         $labels = ProductLabel::orderBy('id')->get()->map(fn ($l) => [
-            'id' => $l->id, 'name' => $l->name, 'slug' => $l->slug, 'type' => $l->type,
-            'color' => $l->color, 'bgColor' => $l->bg_color, 'active' => $l->active,
+            'id' => $l->id,
+            'name' => $l->name,
+            'slug' => $l->slug,
+            'type' => $l->type,
+            'color' => $l->color,
+            'bgColor' => $l->bg_color,
+            'active' => $l->active,
             'productCount' => $l->products()->count(),
         ]);
 
@@ -1445,9 +1520,14 @@ class AdminController
     public function orderReturns()
     {
         $returns = OrderReturn::with('order')->orderBy('id', 'desc')->get()->map(fn ($r) => [
-            'id' => $r->id, 'orderId' => $r->order_id, 'orderOid' => $r->order?->oid ?? '',
-            'reason' => $r->reason, 'status' => $r->status, 'resolution' => $r->resolution,
-            'refundAmount' => $r->refund_amount, 'createdAt' => $r->created_at?->toISOString(),
+            'id' => $r->id,
+            'orderId' => $r->order_id,
+            'orderOid' => $r->order?->oid ?? '',
+            'reason' => $r->reason,
+            'status' => $r->status,
+            'resolution' => $r->resolution,
+            'refundAmount' => $r->refund_amount,
+            'createdAt' => $r->created_at?->toISOString(),
         ]);
 
         return response()->json(['returns' => $returns]);
@@ -1516,11 +1596,16 @@ class AdminController
     public function shipments()
     {
         $ships = Shipment::with('order')->orderBy('id', 'desc')->get()->map(fn ($s) => [
-            'id' => $s->id, 'orderId' => $s->order_id, 'orderOid' => $s->order?->oid ?? '',
-            'trackingNumber' => $s->tracking_number, 'carrier' => $s->carrier, 'status' => $s->status,
+            'id' => $s->id,
+            'orderId' => $s->order_id,
+            'orderOid' => $s->order?->oid ?? '',
+            'trackingNumber' => $s->tracking_number,
+            'carrier' => $s->carrier,
+            'status' => $s->status,
             'estimatedDelivery' => $s->estimated_delivery?->toDateString(),
             'actualDelivery' => $s->actual_delivery?->toDateString(),
-            'notes' => $s->notes, 'createdAt' => $s->created_at?->toISOString(),
+            'notes' => $s->notes,
+            'createdAt' => $s->created_at?->toISOString(),
         ]);
 
         return response()->json(['shipments' => $ships]);
@@ -1595,12 +1680,20 @@ class AdminController
     public function invoices()
     {
         $invoices = Invoice::orderBy('id', 'desc')->get()->map(fn ($i) => [
-            'id' => $i->id, 'invoiceNumber' => $i->invoice_number, 'orderId' => $i->order_id,
+            'id' => $i->id,
+            'invoiceNumber' => $i->invoice_number,
+            'orderId' => $i->order_id,
             'orderOid' => Order::find($i->order_id)?->oid ?? '',
-            'customerName' => $i->customer_name, 'customerEmail' => $i->customer_email,
-            'subtotal' => $i->subtotal, 'discount' => $i->discount, 'shipping' => $i->shipping,
-            'total' => $i->total, 'tax' => $i->tax, 'status' => $i->status,
-            'paidAt' => $i->paid_at?->toISOString(), 'createdAt' => $i->created_at?->toISOString(),
+            'customerName' => $i->customer_name,
+            'customerEmail' => $i->customer_email,
+            'subtotal' => $i->subtotal,
+            'discount' => $i->discount,
+            'shipping' => $i->shipping,
+            'total' => $i->total,
+            'tax' => $i->tax,
+            'status' => $i->status,
+            'paidAt' => $i->paid_at?->toISOString(),
+            'createdAt' => $i->created_at?->toISOString(),
         ]);
 
         return response()->json(['invoices' => $invoices]);
@@ -1677,8 +1770,12 @@ class AdminController
     public function pages()
     {
         $pages = Page::orderBy('sort_order')->orderBy('id', 'desc')->get()->map(fn ($p) => [
-            'id' => $p->id, 'title' => $p->title, 'slug' => $p->slug,
-            'status' => $p->status, 'sortOrder' => $p->sort_order, 'createdAt' => $p->created_at?->toISOString(),
+            'id' => $p->id,
+            'title' => $p->title,
+            'slug' => $p->slug,
+            'status' => $p->status,
+            'sortOrder' => $p->sort_order,
+            'createdAt' => $p->created_at?->toISOString(),
         ]);
 
         return response()->json(['pages' => $pages]);
@@ -1760,8 +1857,12 @@ class AdminController
     public function countries()
     {
         $items = Country::orderBy('name')->get()->map(fn ($c) => [
-            'id' => $c->id, 'name' => $c->name, 'code' => $c->code,
-            'phoneCode' => $c->phone_code, 'currency' => $c->currency, 'active' => $c->active,
+            'id' => $c->id,
+            'name' => $c->name,
+            'code' => $c->code,
+            'phoneCode' => $c->phone_code,
+            'currency' => $c->currency,
+            'active' => $c->active,
         ]);
 
         return response()->json(['countries' => $items]);
@@ -1828,8 +1929,12 @@ class AdminController
     public function states()
     {
         $items = State::with('country')->orderBy('name')->get()->map(fn ($s) => [
-            'id' => $s->id, 'countryId' => $s->country_id, 'countryName' => $s->country?->name ?? '',
-            'name' => $s->name, 'code' => $s->code, 'active' => $s->active,
+            'id' => $s->id,
+            'countryId' => $s->country_id,
+            'countryName' => $s->country?->name ?? '',
+            'name' => $s->name,
+            'code' => $s->code,
+            'active' => $s->active,
         ]);
 
         return response()->json(['states' => $items]);
@@ -1894,9 +1999,14 @@ class AdminController
     public function cities()
     {
         $items = City::with(['state', 'country'])->orderBy('name')->get()->map(fn ($c) => [
-            'id' => $c->id, 'stateId' => $c->state_id, 'stateName' => $c->state?->name ?? '',
-            'countryId' => $c->country_id, 'countryName' => $c->country?->name ?? '',
-            'name' => $c->name, 'postalCode' => $c->postal_code, 'active' => $c->active,
+            'id' => $c->id,
+            'stateId' => $c->state_id,
+            'stateName' => $c->state?->name ?? '',
+            'countryId' => $c->country_id,
+            'countryName' => $c->country?->name ?? '',
+            'name' => $c->name,
+            'postalCode' => $c->postal_code,
+            'active' => $c->active,
         ]);
 
         return response()->json(['cities' => $items]);
@@ -1967,10 +2077,15 @@ class AdminController
     public function media()
     {
         $items = Media::orderBy('id', 'desc')->get()->map(fn ($m) => [
-            'id' => $m->id, 'name' => $m->name, 'fileName' => $m->file_name,
-            'fileType' => $m->file_type, 'fileSize' => $m->file_size,
-            'path' => $m->path, 'url' => url('storage/'.$m->path),
-            'altText' => $m->alt_text, 'createdAt' => $m->created_at?->toISOString(),
+            'id' => $m->id,
+            'name' => $m->name,
+            'fileName' => $m->file_name,
+            'fileType' => $m->file_type,
+            'fileSize' => $m->file_size,
+            'path' => $m->path,
+            'url' => url('storage/'.$m->path),
+            'altText' => $m->alt_text,
+            'createdAt' => $m->created_at?->toISOString(),
         ]);
 
         return response()->json(['media' => $items]);
@@ -2011,11 +2126,19 @@ class AdminController
     public function menus()
     {
         $menus = Menu::with('items')->orderBy('id')->get()->map(fn ($m) => [
-            'id' => $m->id, 'name' => $m->name, 'slug' => $m->slug,
-            'location' => $m->location, 'active' => $m->active,
+            'id' => $m->id,
+            'name' => $m->name,
+            'slug' => $m->slug,
+            'location' => $m->location,
+            'active' => $m->active,
             'items' => $m->items->map(fn ($i) => [
-                'id' => $i->id, 'label' => $i->label, 'url' => $i->url,
-                'target' => $i->target, 'parentId' => $i->parent_id, 'sortOrder' => $i->sort_order, 'active' => $i->active,
+                'id' => $i->id,
+                'label' => $i->label,
+                'url' => $i->url,
+                'target' => $i->target,
+                'parentId' => $i->parent_id,
+                'sortOrder' => $i->sort_order,
+                'active' => $i->active,
             ]),
         ]);
 
@@ -2111,10 +2234,17 @@ class AdminController
     public function ads()
     {
         $items = Ad::orderBy('id', 'desc')->get()->map(fn ($a) => [
-            'id' => $a->id, 'title' => $a->title, 'position' => $a->position,
-            'content' => $a->content, 'image' => $a->image, 'url' => $a->url,
-            'startDate' => $a->start_date?->toISOString(), 'endDate' => $a->end_date?->toISOString(),
-            'active' => $a->active, 'impressions' => $a->impressions, 'clicks' => $a->clicks,
+            'id' => $a->id,
+            'title' => $a->title,
+            'position' => $a->position,
+            'content' => $a->content,
+            'image' => $a->image,
+            'url' => $a->url,
+            'startDate' => $a->start_date?->toISOString(),
+            'endDate' => $a->end_date?->toISOString(),
+            'active' => $a->active,
+            'impressions' => $a->impressions,
+            'clicks' => $a->clicks,
         ]);
 
         return response()->json(['ads' => $items]);
@@ -2191,9 +2321,14 @@ class AdminController
     public function discounts()
     {
         $items = Discount::orderBy('id', 'desc')->get()->map(fn ($d) => [
-            'id' => $d->id, 'name' => $d->name, 'type' => $d->type, 'value' => $d->value,
-            'minPurchase' => $d->min_purchase, 'maxDiscount' => $d->max_discount,
-            'startDate' => $d->start_date?->toISOString(), 'endDate' => $d->end_date?->toISOString(),
+            'id' => $d->id,
+            'name' => $d->name,
+            'type' => $d->type,
+            'value' => $d->value,
+            'minPurchase' => $d->min_purchase,
+            'maxDiscount' => $d->max_discount,
+            'startDate' => $d->start_date?->toISOString(),
+            'endDate' => $d->end_date?->toISOString(),
             'active' => $d->active,
         ]);
 
@@ -2271,9 +2406,14 @@ class AdminController
     public function paymentTransactions()
     {
         $items = PaymentTransaction::orderBy('id', 'desc')->get()->map(fn ($t) => [
-            'id' => $t->id, 'orderId' => $t->order_id, 'invoiceId' => $t->invoice_id,
-            'transactionId' => $t->transaction_id, 'paymentMethod' => $t->payment_method,
-            'amount' => $t->amount, 'currency' => $t->currency, 'status' => $t->status,
+            'id' => $t->id,
+            'orderId' => $t->order_id,
+            'invoiceId' => $t->invoice_id,
+            'transactionId' => $t->transaction_id,
+            'paymentMethod' => $t->payment_method,
+            'amount' => $t->amount,
+            'currency' => $t->currency,
+            'status' => $t->status,
             'createdAt' => $t->created_at?->toISOString(),
         ]);
 
@@ -2284,9 +2424,13 @@ class AdminController
     public function customFields()
     {
         $items = EcommerceCustomField::orderBy('sort_order')->orderBy('id')->get()->map(fn ($f) => [
-            'id' => $f->id, 'name' => $f->name, 'type' => $f->type,
-            'options' => $f->options, 'required' => $f->required,
-            'sortOrder' => $f->sort_order, 'active' => $f->active,
+            'id' => $f->id,
+            'name' => $f->name,
+            'type' => $f->type,
+            'options' => $f->options,
+            'required' => $f->required,
+            'sortOrder' => $f->sort_order,
+            'active' => $f->active,
         ]);
 
         return response()->json(['customFields' => $items]);
@@ -2351,9 +2495,14 @@ class AdminController
     public function widgets()
     {
         $items = Widget::orderBy('sort_order')->orderBy('id')->get()->map(fn ($w) => [
-            'id' => $w->id, 'name' => $w->name, 'slug' => $w->slug, 'type' => $w->type,
-            'content' => $w->content, 'position' => $w->position,
-            'active' => $w->active, 'sortOrder' => $w->sort_order,
+            'id' => $w->id,
+            'name' => $w->name,
+            'slug' => $w->slug,
+            'type' => $w->type,
+            'content' => $w->content,
+            'position' => $w->position,
+            'active' => $w->active,
+            'sortOrder' => $w->sort_order,
         ]);
 
         return response()->json(['widgets' => $items]);
@@ -2451,9 +2600,14 @@ class AdminController
     public function attributes()
     {
         $attributes = Attribute::withCount('values')->orderBy('sort_order')->orderBy('id')->get()->map(fn ($a) => [
-            'id' => $a->id, 'name' => $a->name, 'slug' => $a->slug, 'type' => $a->type,
-            'isRequired' => $a->is_required, 'isFilterable' => $a->is_filterable,
-            'sortOrder' => $a->sort_order, 'values_count' => $a->values_count,
+            'id' => $a->id,
+            'name' => $a->name,
+            'slug' => $a->slug,
+            'type' => $a->type,
+            'isRequired' => $a->is_required,
+            'isFilterable' => $a->is_filterable,
+            'sortOrder' => $a->sort_order,
+            'values_count' => $a->values_count,
             'values' => $a->values->map(fn ($v) => ['id' => $v->id, 'value' => $v->value, 'sortOrder' => $v->sort_order]),
         ]);
 
@@ -2547,9 +2701,13 @@ class AdminController
     public function collections()
     {
         $collections = Collection::orderBy('sort_order')->orderBy('id')->get()->map(fn ($c) => [
-            'id' => $c->id, 'name' => $c->name, 'slug' => $c->slug,
-            'description' => $c->description, 'image' => $c->image,
-            'isFeatured' => $c->is_featured, 'sortOrder' => $c->sort_order,
+            'id' => $c->id,
+            'name' => $c->name,
+            'slug' => $c->slug,
+            'description' => $c->description,
+            'image' => $c->image,
+            'isFeatured' => $c->is_featured,
+            'sortOrder' => $c->sort_order,
         ]);
 
         return response()->json(['collections' => $collections]);
@@ -2616,8 +2774,12 @@ class AdminController
     public function languages()
     {
         $languages = Language::orderBy('id')->get()->map(fn ($l) => [
-            'id' => $l->id, 'name' => $l->name, 'slug' => $l->slug, 'code' => $l->code,
-            'isDefault' => $l->is_default, 'isActive' => $l->is_active,
+            'id' => $l->id,
+            'name' => $l->name,
+            'slug' => $l->slug,
+            'code' => $l->code,
+            'isDefault' => $l->is_default,
+            'isActive' => $l->is_active,
         ]);
 
         return response()->json(['languages' => $languages]);
@@ -2696,7 +2858,7 @@ class AdminController
 
     public function updateAdminProfile(Request $request)
     {
-        $admin = auth('admin')->user();
+        $admin = Admin::findOrFail(auth('admin')->id());
         $data = $request->validate([
             'name' => ['nullable', 'string', 'min:2'],
             'email' => ['nullable', 'email', Rule::unique('admins', 'email')->ignore($admin->id)],
@@ -2718,10 +2880,108 @@ class AdminController
             'current_password' => ['required', 'string'],
             'new_password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
-        if (! Hash::check($data['current_password'], $admin->password)) {
+        if (! Hash::check($data['current_password'], $admin->password_hash)) {
             return response()->json(['error' => 'Current password is incorrect'], 422);
         }
-        $admin->update(['password' => Hash::make($data['new_password'])]);
+        $admin->update(['password_hash' => Admin::hashPassword($data['new_password'])]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function storeAdmin(Request $request)
+    {
+        $actor = $this->auth();
+        if (! $actor) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'email' => ['required', 'email', 'unique:admins,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'role' => ['nullable', 'in:admin,superadmin'],
+        ]);
+
+        $role = $data['role'] ?? 'admin';
+        if ($role === 'superadmin' && $actor->role !== 'superadmin') {
+            return response()->json(['error' => 'Only a superadmin can create superadmins.'], 403);
+        }
+
+        $admin = Admin::create([
+            'name' => $data['name'],
+            'email' => strtolower($data['email']),
+            'password_hash' => Admin::hashPassword($data['password']),
+            'role' => $role,
+        ]);
+
+        return response()->json([
+            'admin' => ['id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'role' => $admin->role],
+        ], 201);
+    }
+
+    public function updateAdmin(Request $request, string $id)
+    {
+        $actor = $this->auth();
+        if (! $actor) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $admin = Admin::find($id);
+        if (! $admin) {
+            return response()->json(['error' => 'Admin not found'], 404);
+        }
+
+        if ($admin->role === 'superadmin' && $actor->role !== 'superadmin') {
+            return response()->json(['error' => 'Only a superadmin can edit a superadmin.'], 403);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'email' => ['required', 'email', Rule::unique('admins', 'email')->ignore($admin->id)],
+            'password' => ['nullable', 'string', 'min:8'],
+            'role' => ['nullable', 'in:admin,superadmin'],
+        ]);
+
+        if (($data['role'] ?? $admin->role) === 'superadmin' && $actor->role !== 'superadmin') {
+            return response()->json(['error' => 'Only a superadmin can assign the superadmin role.'], 403);
+        }
+
+        $admin->name = $data['name'];
+        $admin->email = strtolower($data['email']);
+        if (! empty($data['role'])) {
+            $admin->role = $data['role'];
+        }
+        if (! empty($data['password'])) {
+            $admin->password_hash = Admin::hashPassword($data['password']);
+        }
+        $admin->save();
+
+        return response()->json([
+            'admin' => ['id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'role' => $admin->role],
+        ]);
+    }
+
+    public function deleteAdmin(Request $request, string $id)
+    {
+        $actor = $this->auth();
+        if (! $actor) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        if ($actor->role !== 'superadmin') {
+            return response()->json(['error' => 'Only a superadmin can delete admins.'], 403);
+        }
+
+        $admin = Admin::find($id);
+        if (! $admin) {
+            return response()->json(['error' => 'Admin not found'], 404);
+        }
+
+        if ((int) $admin->id === (int) $actor->id) {
+            return response()->json(['error' => 'You cannot delete your own account.'], 422);
+        }
+
+        $admin->delete();
 
         return response()->json(['ok' => true]);
     }
@@ -2750,9 +3010,7 @@ class AdminController
 
     private function auth()
     {
-        $token = request()->bearerToken();
-
-        return Admin::where('api_token', $token)->first();
+        return Auth::guard('admin')->user();
     }
 
     /* ================= ORDERS (FILTERED) ================= */
@@ -2803,7 +3061,28 @@ class AdminController
             'status' => ['required', 'string'],
         ]);
 
-        $order->update(['status' => $data['status']]);
+        $oldStatus = $order->status;
+        $order->status = $data['status'];
+
+        $inventory = app(InventoryService::class);
+
+        if ($order->status === 'Cancelled' && $oldStatus !== 'Cancelled' && $order->stock_deducted) {
+            $inventory->restoreForCancellation($order->items ?? [], $order->oid);
+            $order->stock_deducted = false;
+            $order->cancelled_at = now();
+        }
+
+        if ($oldStatus === 'Cancelled' && $order->status !== 'Cancelled' && ! $order->stock_deducted) {
+            $inventory->decrementForOrder($order->items ?? [], $order->oid);
+            $order->stock_deducted = true;
+            $order->cancelled_at = null;
+        }
+
+        $order->save();
+
+        if ($order->status !== $oldStatus && filled($order->email)) {
+            Mail::to($order->email)->queue(new OrderStatusMail($order->fresh()));
+        }
 
         return response()->json([
             'success' => true,
@@ -4004,48 +4283,6 @@ class AdminController
             'data' => $tags,
             'message' => 'Product tags retrieved successfully',
         ]);
-    }
-
-    public function plugins()
-    {
-        if (! $this->auth()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                ['name' => 'SEO Manager', 'slug' => 'seo-manager', 'description' => 'Advanced SEO tools for your store', 'active' => true],
-                ['name' => 'Google Analytics', 'slug' => 'google-analytics', 'description' => 'Track visitor analytics', 'active' => false],
-                ['name' => 'SMS Notifications', 'slug' => 'sms-notifications', 'description' => 'Send order updates via SMS', 'active' => false],
-            ],
-        ]);
-    }
-
-    public function pluginsAvailable()
-    {
-        if (! $this->auth()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                ['name' => 'Social Login', 'slug' => 'social-login', 'description' => 'Allow customers to login with social accounts', 'price' => 'Free'],
-                ['name' => 'Abandoned Cart Recovery', 'slug' => 'abandoned-cart', 'description' => 'Recover abandoned carts with email reminders', 'price' => '$19/mo'],
-            ],
-        ]);
-    }
-
-    public function installPlugin(Request $request)
-    {
-        if (! $this->auth()) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
-        }
-
-        $request->validate(['slug' => 'required|string']);
-
-        return response()->json(['success' => true, 'message' => 'Plugin installed successfully']);
     }
 
     public function toolsSync(Request $request)

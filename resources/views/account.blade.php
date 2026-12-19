@@ -118,5 +118,56 @@
                 </form>
             </div>
         </div>
+        {{-- Wishlist --}}
+        <div class="mt-8 rounded-3xl bg-white ring-1 ring-ink-200/60 p-6 sm:p-8">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="font-display font-black tracking-tight">Wishlist</h2>
+                <a href="/wishlist" class="text-xs font-bold text-brand-600 uppercase tracking-wider hover:underline">View all →</a>
+            </div>
+            <div id="account-wishlist" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <p class="text-sm text-ink-400 col-span-full">Loading…</p>
+            </div>
+        </div>
+
+        {{-- Password --}}
+        <div class="mt-8 rounded-3xl bg-white ring-1 ring-ink-200/60 p-6 sm:p-8">
+            <h2 class="font-display font-black tracking-tight mb-5">Change Password</h2>
+            <form id="password-form" class="grid sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="text-xs font-bold text-ink-500 mb-1.5 block">Current password</label>
+                    <input name="currentPassword" type="password" required class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-4 py-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-ink-500 mb-1.5 block">New password</label>
+                    <input name="password" type="password" required class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-4 py-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-ink-500 mb-1.5 block">Confirm new password</label>
+                    <input name="password_confirmation" type="password" required class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-4 py-3.5 text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="sm:col-span-3">
+                    <button type="submit" class="rounded-xl bg-ink-950 hover:bg-brand-600 text-white text-sm font-bold px-6 py-3.5 transition-colors">Update Password</button>
+                </div>
+            </form>
+        </div>
+
+        {{-- Return request modal --}}
+        <div id="return-modal" class="hidden fixed inset-0 z-[96] flex items-center justify-center p-4">
+            <div class="absolute inset-0 bg-ink-950/50 backdrop-blur-[2px]" data-close-return></div>
+            <div class="relative w-full max-w-md rounded-3xl bg-white p-8 animate-scale-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="font-display text-xl font-black tracking-tight">Request a Return</h3>
+                    <button data-close-return class="p-2 rounded-full hover:bg-ink-100" aria-label="Close">✕</button>
+                </div>
+                <form id="return-form" class="space-y-4">
+                    <input type="hidden" id="return-order-id">
+                    <div>
+                        <label class="text-xs font-bold text-ink-500 mb-1.5 block">Why are you returning this order?</label>
+                        <textarea id="return-reason" rows="3" required placeholder="Wrong size, damaged item, changed my mind…" class="w-full rounded-xl bg-cream ring-1 ring-ink-200 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brand-500 resize-none"></textarea>
+                    </div>
+                    <button type="submit" class="w-full rounded-xl bg-ink-950 hover:bg-brand-600 text-white text-sm font-bold py-3.5 transition-colors">Submit Return Request</button>
+                </form>
+            </div>
+        </div>
     </section>
 </x-layouts.app>
