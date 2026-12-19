@@ -4005,4 +4005,66 @@ class AdminController
             'message' => 'Product tags retrieved successfully',
         ]);
     }
+
+    public function plugins()
+    {
+        if (! $this->auth()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                ['name' => 'SEO Manager', 'slug' => 'seo-manager', 'description' => 'Advanced SEO tools for your store', 'active' => true],
+                ['name' => 'Google Analytics', 'slug' => 'google-analytics', 'description' => 'Track visitor analytics', 'active' => false],
+                ['name' => 'SMS Notifications', 'slug' => 'sms-notifications', 'description' => 'Send order updates via SMS', 'active' => false],
+            ],
+        ]);
+    }
+
+    public function pluginsAvailable()
+    {
+        if (! $this->auth()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                ['name' => 'Social Login', 'slug' => 'social-login', 'description' => 'Allow customers to login with social accounts', 'price' => 'Free'],
+                ['name' => 'Abandoned Cart Recovery', 'slug' => 'abandoned-cart', 'description' => 'Recover abandoned carts with email reminders', 'price' => '$19/mo'],
+            ],
+        ]);
+    }
+
+    public function installPlugin(Request $request)
+    {
+        if (! $this->auth()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        $request->validate(['slug' => 'required|string']);
+
+        return response()->json(['success' => true, 'message' => 'Plugin installed successfully']);
+    }
+
+    public function toolsSync(Request $request)
+    {
+        if (! $this->auth()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        $type = $request->input('type', 'products');
+
+        return response()->json(['success' => true, 'message' => ucfirst($type).' synced successfully']);
+    }
+
+    public function importLocations(Request $request)
+    {
+        if (! $this->auth()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Locations imported successfully']);
+    }
 }

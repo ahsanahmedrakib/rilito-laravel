@@ -188,20 +188,20 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('/stock-movements', [AdminController::class, 'allStockMovements']);
 
         // Product Options
-        Route::post('/product-options', [AdminController::class, 'productOptions']);
+        Route::get('/product-options', [AdminController::class, 'productOptions']);
         Route::post('/product-options/store', [AdminController::class, 'storeProductOption']);
         Route::post('/product-options/{id}', [AdminController::class, 'updateProductOption']);
         Route::delete('/product-options/{id}', [AdminController::class, 'deleteProductOption']);
 
         // Product Prices
-        Route::post('/product-prices', [AdminController::class, 'productPrices']);
+        Route::get('/product-prices', [AdminController::class, 'productPrices']);
 
         // Product Inventory
-        Route::post('/product-inventory', [AdminController::class, 'productInventory']);
+        Route::get('/product-inventory', [AdminController::class, 'productInventory']);
         Route::post('/product-inventory/{id}', [AdminController::class, 'updateInventory']);
 
         // Product Tags
-        Route::post('/product-tags', [AdminController::class, 'productTags']);
+        Route::get('/product-tags', [AdminController::class, 'productTags']);
 
         Route::get('/products', [AdminController::class, 'products']);
         Route::post('/products', [AdminController::class, 'storeProduct']);
@@ -238,9 +238,14 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::get('/contact', [AdminController::class, 'contact']);
         Route::post('/contact/{id}', [AdminController::class, 'updateContact']);
 
-        Route::post('/contacts', [AdminController::class, 'contacts']);
+        Route::get('/contacts', [AdminController::class, 'contacts']);
         Route::post('/contacts/{id}/read', [AdminController::class, 'markContactRead']);
         Route::delete('/contacts/{id}', [AdminController::class, 'deleteContact']);
+
+        Route::get('/contacts/custom-fields', [AdminController::class, 'customFields']);
+        Route::post('/contacts/custom-fields', [AdminController::class, 'storeCustomField']);
+        Route::post('/contacts/custom-fields/{id}', [AdminController::class, 'updateCustomField']);
+        Route::delete('/contacts/custom-fields/{id}', [AdminController::class, 'deleteCustomField']);
 
         Route::get('/settings', [AdminController::class, 'settings']);
         Route::post('/settings', [AdminController::class, 'updateSettings']);
@@ -386,13 +391,13 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::delete('/attributes/{id}', [AdminController::class, 'deleteAttribute']);
 
         // Spec Groups
-        Route::post('/spec-groups', [AdminController::class, 'specGroups']);
+        Route::get('/spec-groups', [AdminController::class, 'specGroups']);
         Route::post('/spec-groups/store', [AdminController::class, 'storeSpecGroup']);
         Route::post('/spec-groups/{id}', [AdminController::class, 'updateSpecGroup']);
         Route::delete('/spec-groups/{id}', [AdminController::class, 'deleteSpecGroup']);
 
         // Spec Attributes
-        Route::post('/spec-attributes', [AdminController::class, 'specAttributes']);
+        Route::get('/spec-attributes', [AdminController::class, 'specAttributes']);
         Route::post('/spec-attributes/store', [AdminController::class, 'storeSpecAttribute']);
         Route::post('/spec-attributes/{id}', [AdminController::class, 'updateSpecAttribute']);
         Route::delete('/spec-attributes/{id}', [AdminController::class, 'deleteSpecAttribute']);
@@ -413,44 +418,44 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         Route::post('/settings', [AdminController::class, 'updateSettings']);
 
         // Live Chats
-        Route::post('/live-chats', [AdminController::class, 'liveChats']);
+        Route::get('/live-chats', [AdminController::class, 'liveChats']);
         Route::post('/live-chats/{id}/messages', [AdminController::class, 'liveChatMessages']);
         Route::post('/live-chats/{id}/reply', [AdminController::class, 'sendLiveChatReply']);
 
         // Steadfasts
-        Route::post('/steadfasts', [AdminController::class, 'steadfasts']);
+        Route::get('/steadfasts', [AdminController::class, 'steadfasts']);
         Route::post('/steadfasts/store', [AdminController::class, 'storeSteadfast']);
         Route::post('/steadfasts/{id}', [AdminController::class, 'updateSteadfast']);
         Route::delete('/steadfasts/{id}', [AdminController::class, 'deleteSteadfast']);
 
         // SMS Gateways
-        Route::post('/sms-gateways', [AdminController::class, 'smsGateways']);
+        Route::get('/sms-gateways', [AdminController::class, 'smsGateways']);
         Route::post('/sms-gateways/store', [AdminController::class, 'storeSmsGateway']);
         Route::post('/sms-gateways/{id}', [AdminController::class, 'updateSmsGateway']);
         Route::delete('/sms-gateways/{id}', [AdminController::class, 'deleteSmsGateway']);
 
         // SMS Logs
-        Route::post('/sms-logs', [AdminController::class, 'smsLogs']);
+        Route::get('/sms-logs', [AdminController::class, 'smsLogs']);
 
         // Themes
-        Route::post('/themes', [AdminController::class, 'themes']);
+        Route::get('/themes', [AdminController::class, 'themes']);
         Route::post('/themes/{id}/activate', [AdminController::class, 'activateTheme']);
         Route::delete('/themes/{id}', [AdminController::class, 'deleteTheme']);
 
         // Barcode Templates
-        Route::post('/barcode-templates', [AdminController::class, 'barcodeTemplates']);
+        Route::get('/barcode-templates', [AdminController::class, 'barcodeTemplates']);
         Route::post('/barcode-templates/store', [AdminController::class, 'storeBarcodeTemplate']);
         Route::post('/barcode-templates/{id}', [AdminController::class, 'updateBarcodeTemplate']);
         Route::delete('/barcode-templates/{id}', [AdminController::class, 'deleteBarcodeTemplate']);
 
         // Payment Methods
-        Route::post('/payment-methods', [AdminController::class, 'paymentMethods']);
+        Route::get('/payment-methods', [AdminController::class, 'paymentMethods']);
         Route::post('/payment-methods/store', [AdminController::class, 'storePaymentMethod']);
         Route::post('/payment-methods/{id}', [AdminController::class, 'updatePaymentMethod']);
         Route::delete('/payment-methods/{id}', [AdminController::class, 'deletePaymentMethod']);
 
         // Incomplete Orders
-        Route::post('/incomplete-orders', [AdminController::class, 'incompleteOrders']);
+        Route::get('/incomplete-orders', [AdminController::class, 'incompleteOrders']);
 
         // Admin Profile
         Route::get('/admins/profile', [AdminController::class, 'adminProfile']);
@@ -460,5 +465,16 @@ Route::prefix('admin')->middleware('auth:admin')->group(function () {
         // System
         Route::post('/system/cache', [AdminController::class, 'clearCache']);
         Route::get('/system/logs', [AdminController::class, 'systemLogs']);
+
+        // Plugins
+        Route::get('/plugins', [AdminController::class, 'plugins']);
+        Route::get('/plugins/available', [AdminController::class, 'pluginsAvailable']);
+        Route::post('/plugins/install', [AdminController::class, 'installPlugin']);
+
+        // Tools
+        Route::post('/tools/sync', [AdminController::class, 'toolsSync']);
+
+        // Locations Import
+        Route::post('/locations/import', [AdminController::class, 'importLocations']);
     });
 });

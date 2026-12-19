@@ -1941,7 +1941,7 @@ async function loadAdminIncompleteOrders(page = 1) {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Incomplete Orders</h1>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Order ID</th><th class="text-left py-3 px-4 font-semibold">Customer</th><th class="text-left py-3 px-4 font-semibold">Phone</th><th class="text-left py-3 px-4 font-semibold">Total</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-left py-3 px-4 font-semibold">Date</th></tr>
@@ -1983,7 +1983,7 @@ async function loadAdminCustomers(page = 1) {
                     <h1 class="text-2xl font-bold">Customers</h1>
                     <input type="text" id="customer-search" placeholder="Search customers..." class="rounded-lg border border-ink-200 px-4 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none" oninput="window.__customerSearch && window.__customerSearch(this.value)">
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Email</th><th class="text-left py-3 px-4 font-semibold">Phone</th><th class="text-left py-3 px-4 font-semibold">Address</th><th class="text-left py-3 px-4 font-semibold">Joined</th></tr>
@@ -2028,7 +2028,7 @@ async function loadAdminContactsCustomFields() {
                     <h1 class="text-2xl font-bold">Contact Custom Fields</h1>
                     <button onclick="window.__addContactCustomField && window.__addContactCustomField()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Field</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Type</th><th class="text-left py-3 px-4 font-semibold">Required</th><th class="text-left py-3 px-4 font-semibold">Order</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2087,7 +2087,7 @@ async function loadAdminSpecGroups() {
                     <h1 class="text-2xl font-bold">Specification Groups</h1>
                     <button onclick="window.__addSpecGroup && window.__addSpecGroup()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Group</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Slug</th><th class="text-left py-3 px-4 font-semibold">Order</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2145,7 +2145,7 @@ async function loadAdminSpecAttributes() {
                     <h1 class="text-2xl font-bold">Specification Attributes</h1>
                     <button onclick="window.__addSpecAttribute && window.__addSpecAttribute()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Attribute</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Group</th><th class="text-left py-3 px-4 font-semibold">Type</th><th class="text-left py-3 px-4 font-semibold">Values</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2210,7 +2210,7 @@ async function loadAdminSpecTables() {
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Specification Tables</h1>
                 ${Object.keys(groups).length ? Object.entries(groups).map(([gName, gAttrs]) => `
-                    <div class="bg-white rounded-lg shadow mb-6 overflow-hidden">
+                    <div class="admin-table-card mb-6">
                         <div class="px-4 py-3 bg-ink-50 border-b border-ink-200 font-bold text-sm">${esc(gName)}</div>
                         <table class="w-full text-sm">
                             <thead class="border-b border-ink-200/60">
@@ -2250,7 +2250,7 @@ async function loadAdminProductOptions() {
                     <h1 class="text-2xl font-bold">Product Options</h1>
                     <button onclick="window.__addProductOption && window.__addProductOption()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Option</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Type</th><th class="text-left py-3 px-4 font-semibold">Values</th><th class="text-left py-3 px-4 font-semibold">Required</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2308,7 +2308,7 @@ async function loadAdminProductPrices(page = 1) {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Product Prices</h1>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Product</th><th class="text-left py-3 px-4 font-semibold">SKU</th><th class="text-left py-3 px-4 font-semibold">Price</th><th class="text-left py-3 px-4 font-semibold">Sale Price</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2351,7 +2351,7 @@ async function loadAdminProductInventory(page = 1) {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Product Inventory</h1>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Product</th><th class="text-left py-3 px-4 font-semibold">SKU</th><th class="text-left py-3 px-4 font-semibold">Stock</th><th class="text-left py-3 px-4 font-semibold">Threshold</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2410,7 +2410,7 @@ async function loadAdminProductTags() {
                         <button type="submit" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Tag</button>
                     </form>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Slug</th><th class="text-left py-3 px-4 font-semibold">Products</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2458,7 +2458,7 @@ async function loadAdminLiveChat() {
                 <h1 class="text-2xl font-bold mb-6">Live Chat</h1>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="lg:col-span-1">
-                        <div class="bg-white rounded-lg shadow overflow-hidden">
+                        <div class="admin-table-card">
                             <div class="px-4 py-3 bg-ink-50 border-b border-ink-200 font-bold text-sm">Conversations</div>
                             <div class="divide-y divide-ink-100 max-h-150 overflow-y-auto">${chats.length ? chats.map(c => `
                                 <button onclick="window.__viewLiveChatMessages('${esc(c.id)}')" class="w-full text-left px-4 py-3 hover:bg-ink-50 transition-colors" data-chat-item="${esc(c.id)}">
@@ -2471,7 +2471,7 @@ async function loadAdminLiveChat() {
                         </div>
                     </div>
                     <div class="lg:col-span-2">
-                        <div id="live-chat-view" class="bg-white rounded-lg shadow p-6 min-h-100">
+                        <div id="live-chat-view" class="admin-section-card min-h-100">
                             <p class="text-sm text-ink-400 text-center py-16">Select a conversation to view messages.</p>
                         </div>
                     </div>
@@ -2527,49 +2527,54 @@ async function loadAdminSteadfasts() {
     if (!container) return;
     try {
         const res = await api('/admin/api/steadfasts');
-        const items = res.data || res.steadfasts || [];
+        const items = (res.data?.data) || res.data || [];
         container.innerHTML = `
             <div class="p-6">
                 <div class="flex items-center justify-between mb-6">
-                    <h1 class="text-2xl font-bold">Steadfast Couriers</h1>
-                    <button onclick="window.__addSteadfast && window.__addSteadfast()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Courier</button>
+                    <div>
+                        <h2 class="font-display text-2xl font-black tracking-tight">Steadfast Couriers</h2>
+                        <p class="text-sm text-ink-400 mt-1">Manage Steadfast courier shipments.</p>
+                    </div>
+                    <button onclick="window.__addSteadfast && window.__addSteadfast()" class="rounded-xl bg-ink-950 text-white text-sm font-bold px-5 py-3 hover:bg-ink-800 transition-colors">+ Add Shipment</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
-                            <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">API Key</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
+                            <tr><th class="text-left py-3 px-4 font-semibold">Order ID</th><th class="text-left py-3 px-4 font-semibold">Consignment</th><th class="text-left py-3 px-4 font-semibold">Tracking</th><th class="text-left py-3 px-4 font-semibold">COD</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
                         </thead>
                         <tbody>${items.length ? items.map(s => `
                             <tr class="border-b border-ink-200/60 hover:bg-ink-50/50">
-                                <td class="py-3 px-4 font-semibold">${esc(s.name)}</td>
-                                <td class="py-3 px-4 text-xs font-mono text-ink-400">${esc(s.apiKey ? '••••••' + s.apiKey.slice(-4) : '—')}</td>
-                                <td class="py-3 px-4">${s.active ? '<span class="text-emerald-600 font-bold text-xs">Active</span>' : '<span class="text-ink-300 text-xs">Inactive</span>'}</td>
+                                <td class="py-3 px-4 font-semibold">${esc(s.order_id || '—')}</td>
+                                <td class="py-3 px-4 text-xs font-mono text-ink-500">${esc(s.consignment_id || '—')}</td>
+                                <td class="py-3 px-4 text-xs font-mono text-ink-500">${esc(s.tracking_code || '—')}</td>
+                                <td class="py-3 px-4 font-semibold">${price(parseInt(s.cod_amount || 0))}</td>
+                                <td class="py-3 px-4">${statusBadge(s.status || 'pending')}</td>
                                 <td class="py-3 px-4 text-right whitespace-nowrap">
-                                    <button onclick="window.__editSteadfast('${esc(s.id)}')" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
-                                    <button onclick="window.__deleteSteadfast('${esc(s.id)}')" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
+                                    <button onclick="window.__editSteadfast(${s.id})" class="rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:ring-brand-400">Edit</button>
+                                    <button onclick="window.__deleteSteadfast(${s.id})" class="ml-1 rounded-lg ring-1 ring-ink-200 px-3 py-1.5 text-xs font-bold hover:text-brand-600 hover:ring-brand-400">Delete</button>
                                 </td>
-                            </tr>`).join('') : '<tr><td colspan="4" class="py-16 text-center text-sm text-ink-400">No steadfast couriers configured.</td></tr>'}</tbody>
+                            </tr>`).join('') : '<tr><td colspan="6" class="py-16 text-center text-sm text-ink-400">No Steadfast shipments yet.</td></tr>'}</tbody>
                     </table>
                 </div>
             </div>`;
         window.__addSteadfast = async () => {
-            const name = prompt('Courier name:');
-            if (!name) return;
-            const apiKey = prompt('API Key:');
-            const apiSecret = prompt('API Secret:');
-            try { await api('/admin/api/steadfasts', { method: 'POST', body: JSON.stringify({ name, apiKey, apiSecret }) }); toast('Courier added'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
+            const orderId = prompt('Order ID:');
+            if (!orderId) return;
+            const consignmentId = prompt('Consignment ID:');
+            const codAmount = prompt('COD Amount:');
+            try { await api('/admin/api/steadfasts/store', { method: 'POST', body: JSON.stringify({ order_id: orderId, consignment_id: consignmentId, cod_amount: codAmount || '0' }) }); toast('Shipment added'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__editSteadfast = async (id) => {
-            const name = prompt('Courier name:');
-            if (!name) return;
-            try { await api('/admin/api/steadfasts/' + id, { method: 'POST', body: JSON.stringify({ name }) }); toast('Courier updated'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
+            const status = prompt('Status (pending/in_transit/delivered/returned):');
+            if (!status) return;
+            try { await api('/admin/api/steadfasts/' + id, { method: 'POST', body: JSON.stringify({ status }) }); toast('Shipment updated'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
         };
         window.__deleteSteadfast = async (id) => {
-            if (!confirm('Delete this courier?')) return;
-            try { await api('/admin/api/steadfasts/' + id, { method: 'DELETE' }); toast('Courier deleted'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
+            if (!confirm('Delete this shipment?')) return;
+            try { await api('/admin/api/steadfasts/' + id, { method: 'DELETE' }); toast('Shipment deleted'); loadAdminSteadfasts(); } catch (err) { toast(err.message, 'err'); }
         };
     } catch (e) {
-        container.innerHTML = '<div class="text-center py-12 text-gray-500">Failed to load steadfast couriers</div>';
+        container.innerHTML = '<div class="text-center py-12 text-gray-500">Failed to load Steadfast shipments</div>';
     }
 }
 
@@ -2593,7 +2598,7 @@ async function loadAdminSmsGateways() {
                     <h1 class="text-2xl font-bold">SMS Gateways</h1>
                     <button onclick="window.__addSmsGateway && window.__addSmsGateway()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Gateway</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Provider</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2648,7 +2653,7 @@ async function loadAdminSmsLogs(page = 1) {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">SMS Logs</h1>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Phone</th><th class="text-left py-3 px-4 font-semibold">Message</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-left py-3 px-4 font-semibold">Gateway</th><th class="text-left py-3 px-4 font-semibold">Date</th></tr>
@@ -2687,7 +2692,7 @@ async function loadAdminThemes() {
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Themes</h1>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${themes.length ? themes.map(t => `
-                    <div class="bg-white rounded-lg shadow overflow-hidden ${t.active ? 'ring-2 ring-brand-500' : ''}">
+                    <div class="admin-card ${t.active ? 'ring-2 ring-brand-500' : ''}">
                         <div class="h-40 bg-ink-100 flex items-center justify-center">
                             ${t.preview ? `<img src="${esc(t.preview)}" class="w-full h-full object-cover" alt="">` : '<span class="text-4xl">🎨</span>'}
                         </div>
@@ -2723,7 +2728,7 @@ export function initAdminCustomCss() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">Custom CSS</h1>
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="admin-section-card">
                 <textarea id="custom-css" class="w-full h-64 border border-ink-200 rounded-lg p-3 font-mono text-sm focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Enter custom CSS..."></textarea>
                 <button onclick="window.__saveCustomCss && window.__saveCustomCss()" class="mt-4 bg-brand-600 text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Save</button>
             </div>
@@ -2746,7 +2751,7 @@ export function initAdminCustomJs() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">Custom JavaScript</h1>
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="admin-section-card">
                 <textarea id="custom-js" class="w-full h-64 border border-ink-200 rounded-lg p-3 font-mono text-sm focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Enter custom JavaScript..."></textarea>
                 <button onclick="window.__saveCustomJs && window.__saveCustomJs()" class="mt-4 bg-brand-600 text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Save</button>
             </div>
@@ -2769,7 +2774,7 @@ export function initAdminCustomHtml() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">Custom HTML</h1>
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="admin-section-card">
                 <textarea id="custom-html" class="w-full h-64 border border-ink-200 rounded-lg p-3 font-mono text-sm focus:ring-2 focus:ring-brand-500 outline-none" placeholder="Enter custom HTML..."></textarea>
                 <button onclick="window.__saveCustomHtml && window.__saveCustomHtml()" class="mt-4 bg-brand-600 text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Save</button>
             </div>
@@ -2792,7 +2797,7 @@ export function initAdminRobotsTxt() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">robots.txt</h1>
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="admin-section-card">
                 <textarea id="robots-txt" class="w-full h-64 border border-ink-200 rounded-lg p-3 font-mono text-sm focus:ring-2 focus:ring-brand-500 outline-none" placeholder="User-agent: *\nDisallow: /admin/\nSitemap: https://example.com/sitemap.xml"></textarea>
                 <button onclick="window.__saveRobotsTxt && window.__saveRobotsTxt()" class="mt-4 bg-brand-600 text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Save</button>
             </div>
@@ -2818,7 +2823,7 @@ export function initAdminThemeOptions() {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Theme Options</h1>
-                <form id="theme-options-form" class="bg-white rounded-lg shadow p-6 space-y-6">
+                <form id="theme-options-form" class="admin-section-card space-y-6">
                     <div>
                         <label class="block text-sm font-semibold mb-1">Primary Color</label>
                         <input type="color" name="primaryColor" value="${esc(s.primaryColor || '#c28b2c')}" class="w-16 h-10 rounded border border-ink-200 cursor-pointer">
@@ -2862,7 +2867,7 @@ export function initAdminBarcodeGenerator() {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Barcode Generator</h1>
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="admin-section-card">
                     <div class="mb-4">
                         <label class="block text-sm font-semibold mb-1">Select Product</label>
                         <select id="barcode-product" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
@@ -2916,7 +2921,7 @@ async function loadAdminBarcodeTemplates() {
                     <h1 class="text-2xl font-bold">Barcode Templates</h1>
                     <button onclick="window.__addBarcodeTemplate && window.__addBarcodeTemplate()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Template</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Width</th><th class="text-left py-3 px-4 font-semibold">Height</th><th class="text-left py-3 px-4 font-semibold">Format</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
@@ -2962,7 +2967,7 @@ export function initAdminQrBarcodeGenerator() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">QR Code Generator</h1>
-            <div class="bg-white rounded-lg shadow p-6">
+            <div class="admin-section-card">
                 <div class="mb-4">
                     <label class="block text-sm font-semibold mb-1">Content / URL</label>
                     <input type="text" id="qr-input" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none" placeholder="https://example.com or any text">
@@ -3011,7 +3016,7 @@ async function loadAdminPluginsInstalled() {
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Installed Plugins</h1>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${plugins.length ? plugins.map(p => `
-                    <div class="bg-white rounded-lg shadow p-5 ${p.active ? '' : 'opacity-60'}">
+                    <div class="admin-card ${p.active ? '' : 'opacity-60'}">
                         <div class="flex items-center justify-between mb-3">
                             <h3 class="font-bold text-sm">${esc(p.name)}</h3>
                             ${p.active ? '<span class="rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold px-3 py-1">Active</span>' : '<span class="rounded-full bg-ink-100 text-ink-500 text-[11px] font-bold px-3 py-1">Inactive</span>'}
@@ -3043,7 +3048,7 @@ async function loadAdminPluginsNew() {
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">Available Plugins</h1>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${plugins.length ? plugins.map(p => `
-                    <div class="bg-white rounded-lg shadow p-5">
+                    <div class="admin-card">
                         <h3 class="font-bold text-sm mb-2">${esc(p.name)}</h3>
                         <p class="text-xs text-ink-400 mb-3">${esc(p.description || '')}</p>
                         <div class="flex items-center justify-between">
@@ -3068,22 +3073,22 @@ export function initAdminToolsDataSync() {
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">Data Synchronization</h1>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="admin-section-card">
                     <h3 class="font-bold mb-2">Sync Products</h3>
                     <p class="text-xs text-ink-400 mb-4">Re-sync product data and stock levels from external sources.</p>
                     <button onclick="window.__syncData && window.__syncData('products')" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Sync Products</button>
                 </div>
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="admin-section-card">
                     <h3 class="font-bold mb-2">Sync Orders</h3>
                     <p class="text-xs text-ink-400 mb-4">Re-sync order data from courier APIs.</p>
                     <button onclick="window.__syncData && window.__syncData('orders')" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Sync Orders</button>
                 </div>
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="admin-section-card">
                     <h3 class="font-bold mb-2">Sync Inventory</h3>
                     <p class="text-xs text-ink-400 mb-4">Update stock levels from warehouse data.</p>
                     <button onclick="window.__syncData && window.__syncData('inventory')" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Sync Inventory</button>
                 </div>
-                <div class="bg-white rounded-lg shadow p-6">
+                <div class="admin-section-card">
                     <h3 class="font-bold mb-2">Clear Cache</h3>
                     <p class="text-xs text-ink-400 mb-4">Clear all application cache and rebuild.</p>
                     <button onclick="window.__syncData && window.__syncData('cache')" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Clear & Rebuild Cache</button>
@@ -3103,33 +3108,108 @@ export function initAdminSimpleSliders() {
     const container = document.querySelector('[data-init="initAdminSimpleSliders"]');
     if (!container) return;
     container.innerHTML = '<div class="flex items-center justify-center h-64"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>';
-
-    container.innerHTML = `
-        <div class="p-6">
-            <div class="flex items-center justify-between mb-6">
-                <h1 class="text-2xl font-bold">Simple Sliders</h1>
-                <button onclick="addSimpleSlider()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">+ Add Slider</button>
-            </div>
-            <div class="bg-white rounded-lg shadow overflow-hidden">
-                <table class="w-full text-sm">
-                    <thead class="bg-gray-50 border-b">
-                        <tr>
-                            <th class="text-left px-4 py-3 font-medium">Name</th>
-                            <th class="text-left px-4 py-3 font-medium">Slides</th>
-                            <th class="text-left px-4 py-3 font-medium">Status</th>
-                            <th class="text-right px-4 py-3 font-medium">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="simple-sliders-list">
-                        <tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No sliders yet. Click "Add Slider" to create one.</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>`;
+    loadSimpleSliders();
 }
 
-function addSimpleSlider() {
-    toast('Simple slider creation form coming soon', 'info');
+async function loadSimpleSliders() {
+    const container = document.querySelector('[data-init="initAdminSimpleSliders"]');
+    if (!container) return;
+    try {
+        const res = await api('/admin/api/settings');
+        const settings = res.settings || res.data || {};
+        const sliders = settings.simple_sliders || [];
+        container.innerHTML = `
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="font-display text-2xl font-black tracking-tight">Simple Sliders</h2>
+                        <p class="text-sm text-ink-400 mt-1">Manage image sliders for your storefront.</p>
+                    </div>
+                    <button onclick="window.__addSimpleSlider && window.__addSimpleSlider()" class="rounded-xl bg-ink-950 text-white text-sm font-bold px-5 py-3 hover:bg-ink-800 transition-colors">+ Add Slider</button>
+                </div>
+                <div class="admin-table-card">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 border-b">
+                            <tr>
+                                <th class="text-left px-4 py-3 font-medium">Name</th>
+                                <th class="text-left px-4 py-3 font-medium">URL</th>
+                                <th class="text-left px-4 py-3 font-medium">Status</th>
+                                <th class="text-right px-4 py-3 font-medium">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sliders.length === 0 ? '<tr><td colspan="4" class="px-4 py-8 text-center text-gray-400">No sliders yet. Click "Add Slider" to create one.</td></tr>' :
+                            sliders.map((s, i) => `
+                                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="px-4 py-3 font-medium">${esc(s.name || 'Slider ' + (i+1))}</td>
+                                    <td class="px-4 py-3 text-gray-500">${esc(s.url || '/')}</td>
+                                    <td class="px-4 py-3">${s.active !== false ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">Active</span>' : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-500">Inactive</span>'}</td>
+                                    <td class="px-4 py-3 text-right">
+                                        <button onclick="window.__editSimpleSlider && window.__editSimpleSlider(${i})" class="text-blue-600 hover:text-blue-800 text-xs font-bold mr-3">Edit</button>
+                                        <button onclick="window.__deleteSimpleSlider && window.__deleteSimpleSlider(${i})" class="text-red-600 hover:text-red-800 text-xs font-bold">Delete</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>`;
+        window.__addSimpleSlider = async () => {
+            const name = prompt('Slider name:');
+            if (!name) return;
+            try {
+                const r = await api('/admin/api/settings');
+                const s = r.settings || r.data || {};
+                const sliders = s.simple_sliders || [];
+                sliders.push({ name, url: '/', image: '', active: true });
+                await api('/admin/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ simple_sliders: sliders })
+                });
+                toast('Slider added!', 'success');
+                loadSimpleSliders();
+            } catch (e) { toast('Failed to add slider', 'error'); }
+        };
+        window.__editSimpleSlider = async (index) => {
+            try {
+                const r = await api('/admin/api/settings');
+                const s = r.settings || r.data || {};
+                const sliders = s.simple_sliders || [];
+                const slider = sliders[index];
+                const name = prompt('Slider name:', slider.name);
+                if (name !== null) slider.name = name;
+                const url = prompt('Link URL:', slider.url);
+                if (url !== null) slider.url = url;
+                sliders[index] = slider;
+        await api('/admin/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ simple_sliders: sliders })
+        });
+        toast('Slider updated!', 'success');
+                loadSimpleSliders();
+            } catch (e) { toast('Failed to update slider', 'error'); }
+        };
+        window.__deleteSimpleSlider = async (index) => {
+            if (!confirm('Delete this slider?')) return;
+            try {
+                const r = await api('/admin/api/settings');
+                const s = r.settings || r.data || {};
+                const sliders = s.simple_sliders || [];
+                sliders.splice(index, 1);
+        await api('/admin/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ simple_sliders: sliders })
+        });
+        toast('Slider deleted!', 'success');
+                loadSimpleSliders();
+            } catch (e) { toast('Failed to delete slider', 'error'); }
+        };
+    } catch (e) {
+        container.innerHTML = '<div class="p-6 text-center text-gray-500">Failed to load sliders.</div>';
+    }
 }
 
 /* ================= WHATSAPP BUTTON ================= */
@@ -3142,7 +3222,7 @@ export function initAdminWhatsappButton() {
         container.innerHTML = `
             <div class="p-6">
                 <h1 class="text-2xl font-bold mb-6">WhatsApp Floating Button</h1>
-                <form id="whatsapp-form" class="bg-white rounded-lg shadow p-6 space-y-6 max-w-lg">
+                <form id="whatsapp-form" class="admin-section-card space-y-6 max-w-lg">
                     <div>
                         <label class="block text-sm font-semibold mb-1">Enable WhatsApp Button</label>
                         <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="whatsappEnabled" ${s.whatsappEnabled ? 'checked' : ''} class="w-5 h-5 rounded border-ink-300 text-brand-600 focus:ring-brand-500"><span class="text-sm text-ink-600">Show floating WhatsApp button</span></label>
@@ -3179,7 +3259,7 @@ export function initAdminLocationImport() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">Import Locations</h1>
-            <div class="bg-white rounded-lg shadow p-6 max-w-lg">
+            <div class="admin-section-card max-w-lg">
                 <form id="location-import-form">
                     <div class="mb-4">
                         <label class="block text-sm font-semibold mb-1">Import Type</label>
@@ -3219,7 +3299,7 @@ export function initAdminLocationExport() {
     container.innerHTML = `
         <div class="p-6">
             <h1 class="text-2xl font-bold mb-6">Export Locations</h1>
-            <div class="bg-white rounded-lg shadow p-6 max-w-lg space-y-4">
+            <div class="admin-section-card max-w-lg space-y-4">
                 <div>
                     <label class="block text-sm font-semibold mb-1">Export Type</label>
                     <select id="export-type" class="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 outline-none">
@@ -3273,7 +3353,7 @@ async function loadAdminPaymentMethods() {
                     <h1 class="text-2xl font-bold">Payment Methods</h1>
                     <button onclick="window.__addPaymentMethod && window.__addPaymentMethod()" class="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-brand-700">Add Payment Method</button>
                 </div>
-                <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="admin-table-card">
                     <table class="w-full text-sm">
                         <thead class="bg-ink-50 border-b border-ink-200">
                             <tr><th class="text-left py-3 px-4 font-semibold">Name</th><th class="text-left py-3 px-4 font-semibold">Type</th><th class="text-left py-3 px-4 font-semibold">Status</th><th class="text-left py-3 px-4 font-semibold">Sort Order</th><th class="text-right py-3 px-4 font-semibold">Actions</th></tr>
