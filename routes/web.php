@@ -44,6 +44,8 @@ Route::get('/contact', [WebController::class, 'contact'])->name('contact');
 /* Payment gateway callbacks */
 /* ------------------------------------------------------------------ */
 Route::match(['get', 'post'], '/payment/{gateway}/callback/{oid}', [PaymentController::class, 'callback'])->name('payment.callback');
+Route::get('/payment/bkash/test/{paymentId}', [PaymentController::class, 'testCheckout'])->name('payment.bkash.test');
+Route::post('/payment/bkash/test/{paymentId}', [PaymentController::class, 'testConfirm'])->name('payment.bkash.test.confirm');
 
 /* ------------------------------------------------------------------ */
 /* Customer auth pages */

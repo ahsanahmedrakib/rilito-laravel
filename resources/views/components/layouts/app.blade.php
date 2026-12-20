@@ -59,6 +59,7 @@
         window.__RILITO_SETTINGS__ = {{ \Illuminate\Support\Js::from($site) }};
         window.__RILITO_PRODUCTS__ = {{ \Illuminate\Support\Js::from($productsForJs) }};
         window.__ORDER_STATUS_STEPS__ = {{ \Illuminate\Support\Js::from($statusSteps) }};
+        window.__RILITO_AUTHED__ = {{ \Illuminate\Support\Facades\Auth::guard('customer')->check() ? 'true' : 'false' }};
         window.__RILITO_SHIPPING_FEE__ = {{ $shippingFee }};
         window.__RILITO_FREE_SHIPPING__ = {{ $freeThreshold }};
     </script>

@@ -7,9 +7,11 @@ use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
+use App\Models\Product;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\SiteService;
+use App\Support\Rilito;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +22,11 @@ class OrderController
 {
     public function place(Request $request, InventoryService $inventory, PaymentService $payments)
     {
+        $request->merge([
+            'phone' => Rilito::normalizePhone($request->input('phone')),
+            'email' => trim((string) $request->input('email')),
+        ]);
+
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.key' => ['required', 'string'],
@@ -41,6 +48,22 @@ class OrderController
             'transactionId' => ['nullable', 'string'],
             'couponCode' => ['nullable', 'string'],
         ]);
+
+        // Prices always come from the database, never from the client payload.
+        $data['items'] = array_map(function (array $item): array {
+            $product = Product::where('pid', $item['productId'])->orWhere('id', $item['productId'])->first();
+            if (! $product || $product->deleted) {
+                abort(response()->json(['error' => 'One of the products in your cart is no longer available.'], 422));
+            }
+
+            return array_merge($item, [
+                'productId' => $product->pid,
+                'slug' => $product->slug,
+                'name' => $product->name,
+                'image' => (string) (($product->images ?? [])[0] ?? ''),
+                'price' => $product->effectivePrice(),
+            ]);
+        }, $data['items']);
 
         $subtotal = 0;
         foreach ($data['items'] as $item) {

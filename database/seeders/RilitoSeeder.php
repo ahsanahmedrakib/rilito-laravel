@@ -28,7 +28,7 @@ class RilitoSeeder extends Seeder
     {
         $email = env('DEFAULT_ADMIN_EMAIL', 'rilito@gmail.com');
         $password = env('DEFAULT_ADMIN_PASSWORD', 'Admin@12345');
-        if (!Admin::where('email', $email)->exists()) {
+        if (! Admin::where('email', $email)->exists()) {
             Admin::create([
                 'name' => 'Super Admin',
                 'email' => $email,
@@ -56,7 +56,9 @@ class RilitoSeeder extends Seeder
 
     private function seedCategories(): void
     {
-        if (Category::count() > 0) return;
+        if (Category::count() > 0) {
+            return;
+        }
         foreach ($this->categories() as $c) {
             Category::create($c);
         }
@@ -82,6 +84,7 @@ class RilitoSeeder extends Seeder
                 }
                 $result[] = $s;
             }
+
             return $result;
         };
 
@@ -520,7 +523,9 @@ class RilitoSeeder extends Seeder
 
     private function seedProducts(): void
     {
-        if (Product::count() > 0) return;
+        if (Product::count() > 0) {
+            return;
+        }
         foreach ($this->products() as $p) {
             Product::create(array_merge($p, [
                 'images' => $p['images'],
@@ -536,7 +541,9 @@ class RilitoSeeder extends Seeder
 
     private function seedCoupons(): void
     {
-        if (Coupon::count() > 0) return;
+        if (Coupon::count() > 0) {
+            return;
+        }
         Coupon::create(['code' => 'RILITO10', 'type' => 'percent', 'value' => 10, 'active' => true]);
     }
 
@@ -564,7 +571,7 @@ class RilitoSeeder extends Seeder
         $editorialBanner = [
             'eyebrow' => 'The Rilito Edit',
             'title' => "From Eid Day To\nEveryday",
-            'subtitle' => "Panjabi that moves from the prayer mat to the family photo without missing a beat. Classic cottons for the midday sun, silk blends for the evening sessions.",
+            'subtitle' => 'Panjabi that moves from the prayer mat to the family photo without missing a beat. Classic cottons for the midday sun, silk blends for the evening sessions.',
             'image' => $this->img('1490481651871-ab68de25d43d'),
             'primaryCta' => ['label' => 'Shop Panjabi', 'href' => '/category/panjabi'],
             'secondaryCta' => ['label' => 'View Combo Packs', 'href' => '/products?category=combo'],
@@ -581,6 +588,13 @@ class RilitoSeeder extends Seeder
         ];
 
         $defaults = [
+            'payment_method_bkash' => [
+                'name' => 'bKash',
+                'type' => 'bkash',
+                'active' => true,
+                // Simulated checkout until real bKash credentials are configured.
+                'config' => ['test_mode' => true],
+            ],
             'qrImage' => '',
             'paymentNumber' => '01611-773755',
             'paymentNote' => 'Send to this number and keep the transaction ID.',
@@ -603,7 +617,7 @@ class RilitoSeeder extends Seeder
         ];
 
         foreach ($defaults as $key => $value) {
-            if (!Setting::where('key', $key)->exists()) {
+            if (! Setting::where('key', $key)->exists()) {
                 Setting::create(['key' => $key, 'value' => $value]);
             }
         }
@@ -623,7 +637,9 @@ class RilitoSeeder extends Seeder
 
     private function seedReviews(): void
     {
-        if (Review::count() > 0) return;
+        if (Review::count() > 0) {
+            return;
+        }
         $reviewData = [];
         $knownProducts = Product::where('deleted', false)->get();
         $stars = ['Excellent fit and quality', 'Better than expected', 'Great value for money', 'Exactly as pictured', 'Would buy again'];
@@ -634,7 +650,7 @@ class RilitoSeeder extends Seeder
             $count = min($p->review_count, 5);
             for ($i = 0; $i < $count; $i++) {
                 $reviewData[] = [
-                    'rid' => 'r-' . str_pad((string) $seed, 4, '0', STR_PAD_LEFT),
+                    'rid' => 'r-'.str_pad((string) $seed, 4, '0', STR_PAD_LEFT),
                     'product_id' => $p->pid,
                     'product_name' => $p->name,
                     'author' => $names[(($seed + $i) % count($names))],

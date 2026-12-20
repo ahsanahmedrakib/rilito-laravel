@@ -14,10 +14,12 @@
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const BD_PHONE_RE = /^01\d{9}$/;
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 
-// Accepts 01XXXXXXXXX with optional +880/880 prefix, spaces, dashes or dots.
-function normalizeBdPhone(value) {
-    let digits = String(value).replace(/\D/g, '');
+// Accepts 01XXXXXXXXX with optional +880/880 prefix, spaces, dashes, dots or Bengali digits.
+export function normalizeBdPhone(value) {
+    let digits = String(value ?? '').replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d))).replace(/\D/g, '');
+    if (digits.startsWith('00')) digits = digits.slice(2);
     if (digits.startsWith('880')) digits = digits.slice(3);
     if (digits.length === 10 && digits.startsWith('1')) digits = '0' + digits;
     return digits;
@@ -56,7 +58,7 @@ class Rule {
     slug(msg) { return this._test((v) => isEmpty(v) || /^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(v)), msg || 'Use lowercase letters, numbers and hyphens only'); }
     url(msg) { return this._test((v) => isEmpty(v) || URL_RE.test(String(v).trim()), msg || 'Enter a valid URL'); }
     regex(re, msg) { return this._test((v) => isEmpty(v) || re.test(String(v)), msg || 'Invalid format'); }
-    matches(field, msg) { return this._test((values, v) => isEmpty(v) || v === values[field], msg || 'Values do not match'); }
+    matches(field, msg) { return this._test((v, values) => isEmpty(v) || v === values[field], msg || 'Values do not match'); }
     integer(msg) { return this._test((v) => isEmpty(v) || Number.isInteger(Number(v)), msg || 'Must be a whole number'); }
     minValue(n, msg) { return this._test((v) => isEmpty(v) || Number(v) >= n, msg || `${this.name} must be at least ${n}`); }
     _test(fn, msg) { this.tests.push({ fn, msg }); return this; }
@@ -101,7 +103,7 @@ function runSchema(form, schema, { show = true, only = null } = {}) {
         if (!rule || !rule.tests) return;
         const value = values[key];
         for (const t of rule.tests) {
-            if (typeof t.fn === 'function' && !t.fn(values, value)) { errors[key] = t.msg; break; }
+            if (typeof t.fn === 'function' && !t.fn(value, values)) { errors[key] = t.msg; break; }
         }
     });
     if (show === false) return { valid: Object.keys(errors).length === 0, errors, values };

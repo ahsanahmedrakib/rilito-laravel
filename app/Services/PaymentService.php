@@ -115,6 +115,11 @@ class PaymentService
      */
     public function complete(Order $order, string $type, Request $request): array
     {
+        // A paid order must never be downgraded by a replayed or stale callback.
+        if ($order->payment_status === 'paid') {
+            return ['success' => true, 'transactionId' => (string) $order->transaction_id, 'amount' => (float) $order->total, 'message' => 'This order is already paid.'];
+        }
+
         $gateway = $this->gatewayFor($type);
         if (! $gateway) {
             return ['success' => false, 'transactionId' => '', 'amount' => 0.0, 'message' => 'Unsupported payment method.'];

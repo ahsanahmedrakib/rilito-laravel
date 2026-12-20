@@ -148,6 +148,11 @@ export function initProductPage() {
             document.body.style.overflow = '';
             S.toast('Review submitted', 'Thanks! It will appear after approval.', 'success');
         } catch (err) {
+            // Server rejected the review: show the reason instead of pretending it worked.
+            if (err.status) {
+                S.toast('Review not submitted', err.message || 'Please try again.', 'error');
+                return;
+            }
             // offline fallback: still acknowledge
             reviewForm.reset();
             reviewModal?.classList.add('hidden');

@@ -1,6 +1,15 @@
 import { $, $$, fmt, price, esc } from './app';
 import { RilitoStore as S } from './store';
-import { bindForm, validateSchema, v } from './validation';
+import { bindForm, normalizeBdPhone, validateSchema, v } from './validation';
+
+const PAYMENT_LABELS = {
+    cod: 'Cash on Delivery', qr: 'bKash / Nagad / QR', manual: 'Manual Payment',
+    bkash: 'bKash', sslcommerz: 'SSLCommerz',
+};
+
+function paymentLabel(type) {
+    return (window.__PAYMENT_LABELS__ || {})[type] || PAYMENT_LABELS[type] || type || 'Payment';
+}
 
 /* ---------------- Order success page ---------------- */
 export function initOrderPage() {
@@ -9,6 +18,29 @@ export function initOrderPage() {
     const idEl = $('#order-id-node', root);
     if (!idEl) return;
     const orderId = idEl.dataset.orderId;
+
+    const paymentResult = new URLSearchParams(window.location.search).get('payment');
+    if (paymentResult === 'failed') S.toast('Payment failed', 'You can retry the payment from this page.', 'error');
+    if (paymentResult === 'success') S.toast('Payment successful', 'Your payment has been received.', 'success');
+
+    root.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-repay-method]');
+        if (!btn) return;
+        const original = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Redirecting…';
+        try {
+            const res = await S.api('/api/orders/' + encodeURIComponent(btn.dataset.orderId) + '/pay', {
+                method: 'POST',
+                body: JSON.stringify({ method: btn.dataset.repayMethod }),
+            });
+            window.location.href = res.redirectUrl;
+        } catch (err) {
+            S.toast('Payment could not start', err.message, 'error');
+            btn.disabled = false;
+            btn.textContent = original;
+        }
+    });
 
     function renderOrder(order) {
         $('#order-title', root) && ($('#order-title', root).textContent = 'Order Confirmed');
@@ -51,13 +83,35 @@ export function initOrderPage() {
             <span class="text-sm font-semibold">${price(i.price * i.qty)}</span>
           </div>`).join(''));
 
+        // payment retry box
+        const payStatus = String(order.paymentStatus || '').toLowerCase();
+        const payBox = $('#order-payment', root);
+        if (payBox) {
+            const hasMethods = !!$('[data-repay-method]', root);
+            payBox.classList.toggle('hidden', !hasMethods || payStatus === 'paid' || payStatus === 'awaiting_verification');
+            const note = $('#order-payment-note', root);
+            if (note) note.textContent = payStatus === 'failed' ? 'Your last payment did not complete. Retry it below.' : 'Complete your payment to confirm this order.';
+            const badge = $('#order-payment-badge', root);
+            if (badge) {
+                const labels = { paid: 'Paid', failed: 'Payment failed', awaiting_verification: 'Awaiting verification', pending: 'Unpaid' };
+                const styles = {
+                    paid: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
+                    failed: 'bg-red-50 text-red-700 ring-1 ring-red-100',
+                    awaiting_verification: 'bg-amber-50 text-amber-700 ring-1 ring-amber-100',
+                };
+                badge.textContent = labels[payStatus] || 'Unpaid';
+                badge.className = 'rounded-full text-xs font-bold px-4 py-1.5 ' + (styles[payStatus] || 'bg-brand-50 text-brand-700 ring-1 ring-brand-100');
+            }
+        }
+
         // delivery details
         $('#order-details', root) && ($('#order-details', root).innerHTML = `
           <dl class="space-y-3 text-sm">
             <div class="flex justify-between gap-4"><dt class="text-ink-400">Name</dt><dd class="font-semibold text-right">${esc(order.name)}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-ink-400">Phone</dt><dd class="font-semibold">${esc(order.phone)}</dd></div>
             <div class="flex justify-between gap-4"><dt class="text-ink-400">Address</dt><dd class="font-semibold text-right">${esc(order.address)}, ${esc(order.city)}${order.area ? ', ' + esc(order.area) : ''}</dd></div>
-            <div class="flex justify-between gap-4"><dt class="text-ink-400">Payment</dt><dd class="font-semibold">${order.payment === 'qr' ? 'QR Payment' : 'Cash on Delivery'}</dd></div>
+            <div class="flex justify-between gap-4"><dt class="text-ink-400">Payment</dt><dd class="font-semibold">${esc(paymentLabel(order.payment))}</dd></div>
+            ${order.paymentStatus ? `<div class="flex justify-between gap-4"><dt class="text-ink-400">Payment status</dt><dd class="font-semibold capitalize">${esc(String(order.paymentStatus).replace(/_/g, ' '))}</dd></div>` : ''}
             ${order.payment === 'qr' && order.transactionId ? `<div class="flex justify-between gap-4"><dt class="text-ink-400">Txn ID</dt><dd class="font-semibold font-mono">${esc(order.transactionId)}</dd></div>` : ''}
           </dl>`);
 
@@ -76,15 +130,14 @@ export function initOrderPage() {
     }
 
     async function load() {
-        const local = S.findOrder(orderId);
-        if (local) { renderOrder(local); return; }
-
         $('#order-skeleton', root) && ($('#order-skeleton', root).classList.remove('hidden'));
         try {
             const res = await S.api('/api/orders?id=' + encodeURIComponent(orderId));
             renderOrder(res.order);
             S.addOrder(res.order);
         } catch (err) {
+            const local = S.findOrder(orderId);
+            if (local) { renderOrder(local); return; }
             $('#order-skeleton', root) && ($('#order-skeleton', root).classList.add('hidden'));
             $('#order-not-found', root) && ($('#order-not-found', root).classList.remove('hidden'));
             $('#order-title', root) && ($('#order-title', root).textContent = 'Order not found');
@@ -150,7 +203,7 @@ export function initTrackOrder() {
               </div>` : ''}
             <div class="mt-6 grid grid-cols-2 gap-3">
               <div class="rounded-xl bg-ink-50 p-4"><p class="text-xs text-ink-400">Total</p><p class="text-lg font-bold mt-1">${price(order.total)}</p></div>
-              <div class="rounded-xl bg-ink-50 p-4"><p class="text-xs text-ink-400">Payment</p><p class="text-sm font-semibold mt-1">${order.payment === 'qr' ? 'QR Payment' : 'Cash on Delivery'}</p></div>
+              <div class="rounded-xl bg-ink-50 p-4"><p class="text-xs text-ink-400">Payment</p><p class="text-sm font-semibold mt-1">${esc(paymentLabel(order.payment))}</p></div>
             </div>
           </div>`;
     }
@@ -474,8 +527,12 @@ export function initContact() {
                 form.reset();
                 S.toast('Message sent', 'Our team will get back to you shortly.', 'success');
             } catch (err) {
-                form.reset();
-                S.toast('Message sent', 'We received your message.', 'success');
+                if (err.status) {
+                    S.toast('Message not sent', err.message || 'Please try again.', 'error');
+                } else {
+                    form.reset();
+                    S.toast('Message sent', 'We received your message.', 'success');
+                }
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = 'Send Message'; }
             }
@@ -723,7 +780,19 @@ export function initAuthValidation() {
             password_confirmation: v.string().required('Confirm your password').matches('password', 'Passwords do not match'),
         };
         ['input', 'blur'].forEach((ev) => registerForm.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(registerForm, schema, { only: el.name }))));
+        const phoneInput = registerForm.elements['phone'];
+        phoneInput?.addEventListener('blur', () => {
+            if (!phoneInput.value.trim()) return;
+            const normalized = normalizeBdPhone(phoneInput.value);
+            if (normalized !== phoneInput.value) {
+                phoneInput.value = normalized;
+                phoneInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
         registerForm.addEventListener('submit', (e) => {
+            if (phoneInput?.value.trim()) phoneInput.value = normalizeBdPhone(phoneInput.value);
+            const emailInput = registerForm.elements['email'];
+            if (emailInput) emailInput.value = emailInput.value.trim();
             const { valid } = validateSchema(registerForm, schema);
             if (!valid) e.preventDefault();
         });

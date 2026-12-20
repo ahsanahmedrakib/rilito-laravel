@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Support\Rilito;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
@@ -82,6 +83,8 @@ class AuthController
 
     public function customerRegister(Request $request)
     {
+        $this->normalizeContactInput($request);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:customers,email'],
@@ -228,6 +231,8 @@ class AuthController
 
     public function apiCustomerRegister(Request $request)
     {
+        $this->normalizeContactInput($request);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['required', 'email', 'max:255', 'unique:customers,email'],
@@ -292,6 +297,14 @@ class AuthController
     public function apiRefresh(Request $request)
     {
         return response()->json(['ok' => true]);
+    }
+
+    private function normalizeContactInput(Request $request): void
+    {
+        $request->merge([
+            'phone' => Rilito::normalizePhone($request->input('phone')),
+            'email' => strtolower(trim((string) $request->input('email'))),
+        ]);
     }
 
     private function customerProfile(Customer $customer): array

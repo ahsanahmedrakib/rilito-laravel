@@ -59,11 +59,23 @@ window.RilitoStore = (() => {
         return `${product.id}__${size || ''}__${color || ''}`;
     }
 
+    // The persisted cart/wishlist APIs require a signed-in customer; calling
+    // them as a guest only produces 401s (and duplicate-looking requests).
+    function isAuthed() {
+        return window.__RILITO_AUTHED__ === true;
+    }
+
+    let cartPushTimer = null;
     function pushCart() {
-        api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: state.cart }) }).catch(() => {});
+        if (!isAuthed()) return;
+        clearTimeout(cartPushTimer);
+        cartPushTimer = setTimeout(() => {
+            api('/api/cart', { method: 'PUT', body: JSON.stringify({ items: state.cart }) }).catch(() => {});
+        }, 250);
     }
 
     async function syncCartFromServer() {
+        if (!isAuthed()) return;
         try {
             const d = await api('/api/cart');
             const server = d.items || [];
@@ -136,7 +148,8 @@ window.RilitoStore = (() => {
     function clearCart() {
         state.cart = [];
         write(LS.cart, state.cart);
-        api('/api/cart', { method: 'DELETE' }).catch(() => {});
+        clearTimeout(cartPushTimer);
+        if (isAuthed()) api('/api/cart', { method: 'DELETE' }).catch(() => {});
         emit();
     }
 
@@ -159,11 +172,11 @@ window.RilitoStore = (() => {
         const productId = productIdFor(slug);
         if (idx >= 0) {
             state.wishlist.splice(idx, 1);
-            api('/api/wishlist/' + encodeURIComponent(productId), { method: 'DELETE' }).catch(() => {});
+            if (isAuthed()) api('/api/wishlist/' + encodeURIComponent(productId), { method: 'DELETE' }).catch(() => {});
             toast('Removed from wishlist', '', 'info');
         } else {
             state.wishlist.push(slug);
-            api('/api/wishlist', { method: 'POST', body: JSON.stringify({ productId }) }).catch(() => {});
+            if (isAuthed()) api('/api/wishlist', { method: 'POST', body: JSON.stringify({ productId }) }).catch(() => {});
             toast('Added to wishlist', '', 'success');
         }
         write(LS.wishlist, state.wishlist);
@@ -171,6 +184,7 @@ window.RilitoStore = (() => {
     }
 
     async function syncWishlistFromServer() {
+        if (!isAuthed()) return;
         try {
             const d = await api('/api/wishlist');
             let changed = false;

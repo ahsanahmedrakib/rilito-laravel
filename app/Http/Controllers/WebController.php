@@ -168,7 +168,10 @@ class WebController
 
     public function order(string $id)
     {
-        return view('order', array_merge($this->shared(), ['orderId' => $id]));
+        return view('order', array_merge($this->shared(), [
+            'orderId' => $id,
+            'paymentMethods' => PaymentService::methods(),
+        ]));
     }
 
     public function cart()

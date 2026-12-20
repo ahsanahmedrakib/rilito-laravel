@@ -18,6 +18,8 @@ return [
         'app_secret' => env('BKASH_APP_SECRET'),
         'username' => env('BKASH_USERNAME'),
         'password' => env('BKASH_PASSWORD'),
+        // Simulates the bKash checkout without credentials: 4 attempts succeed, every 5th fails.
+        'test_mode' => env('BKASH_TEST_MODE', false),
     ],
 
     'sslcommerz' => [

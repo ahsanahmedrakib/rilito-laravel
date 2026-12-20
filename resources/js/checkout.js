@@ -1,6 +1,6 @@
 import { $, $$, fmt, price, esc } from './app';
 import { RilitoStore as S } from './store';
-import { validateSchema, v } from './validation';
+import { normalizeBdPhone, validateSchema, v } from './validation';
 
 export function initCartPage() {
     const root = document.querySelector('[data-cart-page]');
@@ -196,7 +196,7 @@ export function initCheckoutPage() {
             if (input) input.value = val;
             if (qrBlock) qrBlock.classList.toggle('hidden', val !== 'qr');
             const txnInput = $('#transaction-id-input', root);
-            if (txnInput) txnInput.setAttribute('required', val === 'qr' ? 'true' : 'false');
+            if (txnInput) txnInput.required = val === 'qr';
         });
     });
 
@@ -213,18 +213,38 @@ export function initCheckoutPage() {
 
     // live validation on relevant fields
     if (form) {
-        ['input', 'blur'].forEach((ev) => form.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(form, checkoutSchema))));
+        ['input', 'blur'].forEach((ev) => form.querySelectorAll('[name]').forEach((el) => el.addEventListener(ev, () => validateSchema(form, checkoutSchema, { only: el.name }))));
+        const phoneEl = $('#checkout-phone', root);
+        phoneEl?.addEventListener('blur', () => {
+            if (!phoneEl.value.trim()) return;
+            const normalized = normalizeBdPhone(phoneEl.value);
+            if (normalized !== phoneEl.value) {
+                phoneEl.value = normalized;
+                phoneEl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
     }
 
     form?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const ph = $('#checkout-phone', root);
+        if (ph?.value.trim()) ph.value = normalizeBdPhone(ph.value);
+        const emailEl = form.elements['email'];
+        if (emailEl) emailEl.value = emailEl.value.trim();
         const { valid } = validateSchema(form, checkoutSchema);
         if (!valid) { S.toast('Check the form', 'Please fix the highlighted fields.', 'error'); return; }
-        const ph = $('#checkout-phone', root);
+        const phoneError = $('#checkout-phone-error', root);
         if (ph && !/^01\d{9}$/.test(ph.value.trim())) {
-            $('#checkout-phone-error', root) && ($('#checkout-phone-error', root).textContent = 'Enter a valid 11-digit Bangladeshi number (01XXXXXXXXX).');
+            if (phoneError) {
+                phoneError.textContent = 'Enter a valid 11-digit Bangladeshi number (01XXXXXXXXX).';
+                phoneError.classList.remove('hidden');
+            }
             ph.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
+        }
+        if (phoneError) {
+            phoneError.textContent = '';
+            phoneError.classList.add('hidden');
         }
         if (!S.state.cart.length) {
             S.toast('Cart is empty', 'Add items before checkout.', 'error');
@@ -289,6 +309,12 @@ export function initCheckoutPage() {
             if (res.paymentError) S.toast('Payment unavailable', res.paymentError, 'error');
             complete(res.order);
         } catch (err) {
+            // Server rejected the order (validation, stock, coupon…): show it, do not fake success.
+            if (err.status) {
+                S.toast('Order not placed', err.message || 'Please check your details and try again.', 'error');
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Place Order'; }
+                return;
+            }
             // offline fallback: build order locally
             const settings = S.state.settings || {};
             const subtotal = S.cartSubtotal();

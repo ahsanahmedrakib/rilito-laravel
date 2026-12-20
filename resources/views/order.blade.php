@@ -23,6 +23,25 @@
 
             <div id="order-timeline" class="mt-10"></div>
 
+            {{-- payment retry (shown when the order is not paid) --}}
+            <div id="order-payment" class="hidden mt-8 rounded-3xl bg-white ring-1 ring-ink-200/60 p-6 sm:p-8">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h2 class="font-display font-black tracking-tight">Payment</h2>
+                        <p id="order-payment-note" class="text-sm text-ink-500 mt-1"></p>
+                    </div>
+                    <span id="order-payment-badge" class="rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100 text-xs font-bold px-4 py-1.5">Unpaid</span>
+                </div>
+                <div id="order-payment-buttons" class="mt-5 flex flex-wrap gap-3">
+                    @foreach(($paymentMethods ?? []) as $method)
+                    @if($method['online'])
+                    <button type="button" data-repay-method="{{ $method['type'] }}" data-order-id="{{ $orderId }}" class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-6 py-3 transition-colors disabled:opacity-50 disabled:cursor-wait">Pay with {{ $method['name'] }}</button>
+                    @endif
+                    @endforeach
+                </div>
+                <p class="mt-3 text-xs text-ink-400">Payment failed? Retry it here. In bKash test mode every 5th attempt fails on purpose, so you can test the retry flow.</p>
+            </div>
+
             <div class="grid md:grid-cols-2 gap-6 mt-8">
                 <div class="rounded-3xl bg-white ring-1 ring-ink-200/60 p-6">
                     <h2 class="font-display font-black tracking-tight mb-4">Items</h2>
