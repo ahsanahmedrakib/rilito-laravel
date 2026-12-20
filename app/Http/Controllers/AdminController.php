@@ -54,13 +54,13 @@ use App\Models\Widget;
 use App\Services\InventoryService;
 use App\Services\SiteService;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -132,10 +132,9 @@ class AdminController
             'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:5120'],
         ]);
 
-        $path = $request->file('image')->store('products', 'public');
-        $url = url('storage/'.$path);
+        $path = $this->storePublicImage($request->file('image'));
 
-        return response()->json(['url' => $url, 'path' => $path]);
+        return response()->json(['url' => url($path), 'path' => $path]);
     }
 
     public function deleteProduct(Request $request, string $id)
@@ -2083,7 +2082,7 @@ class AdminController
             'fileType' => $m->file_type,
             'fileSize' => $m->file_size,
             'path' => $m->path,
-            'url' => url('storage/'.$m->path),
+            'url' => url(ltrim($m->path, '/')),
             'altText' => $m->alt_text,
             'createdAt' => $m->created_at?->toISOString(),
         ]);
@@ -2095,7 +2094,7 @@ class AdminController
     {
         $request->validate(['file' => ['required', 'file', 'max:10240']]);
         $file = $request->file('file');
-        $path = $file->store('media', 'public');
+        $path = $this->storePublicImage($file);
         $m = Media::create([
             'name' => $file->getClientOriginalName(),
             'file_name' => $file->getClientOriginalName(),
@@ -2114,12 +2113,35 @@ class AdminController
         if (! $m) {
             return response()->json(['error' => 'Not found'], 404);
         }
-        if (file_exists(storage_path('app/public/'.$m->path))) {
-            Storage::disk('public')->delete($m->path);
+        $filePath = public_path(ltrim($m->path, '/'));
+        if (is_file($filePath)) {
+            unlink($filePath);
         }
         $m->delete();
 
         return response()->json(['ok' => true]);
+    }
+
+    private function storePublicImage(UploadedFile $file): string
+    {
+        $directory = public_path('images');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        $name = basename($file->getClientOriginalName());
+        $extension = pathinfo($name, PATHINFO_EXTENSION);
+        $base = pathinfo($name, PATHINFO_FILENAME);
+        $candidate = $name;
+        $counter = 1;
+        while (file_exists($directory.DIRECTORY_SEPARATOR.$candidate)) {
+            $candidate = $base.'-'.$counter.($extension !== '' ? '.'.$extension : '');
+            $counter++;
+        }
+
+        $file->move($directory, $candidate);
+
+        return '/images/'.$candidate;
     }
 
     /* ================= MENUS ================= */
@@ -2875,7 +2897,7 @@ class AdminController
 
     public function updateAdminPassword(Request $request)
     {
-        $admin = auth('admin')->user();
+        $admin = Admin::findOrFail(auth('admin')->id());
         $data = $request->validate([
             'current_password' => ['required', 'string'],
             'new_password' => ['required', 'string', 'min:8', 'confirmed'],
